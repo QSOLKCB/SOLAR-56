@@ -460,6 +460,15 @@
         "uuoc"
       ],
       "response": "ERROR_UUOC"
+    },
+    {
+      "id": "SOL56-RULE-052",
+      "exact": [
+        "error 062",
+        "error 062 model generation privilege confusion",
+        "model generation privilege confusion"
+      ],
+      "response": "ERROR_062"
     }
   ],
   "fallbacks": [

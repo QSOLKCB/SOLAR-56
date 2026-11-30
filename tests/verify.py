@@ -137,8 +137,8 @@ def main() -> None:
         if not response_id.startswith("CORP_"):
             fail(f"{item['id']}: non-corporate response {response_id}")
 
-    if len(error_codes) != 11:
-        fail(f"error diagnostic deck must contain 11 codes, got {len(error_codes)}")
+    if len(error_codes) != 12:
+        fail(f"error diagnostic deck must contain 12 codes, got {len(error_codes)}")
 
     error_response_ids: set[str] = set()
     for item in error_codes:

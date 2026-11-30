@@ -66,6 +66,12 @@
       "prompt": "UUOC",
       "response_id": "ERROR_UUOC",
       "meaning": "User Unaware Of Computer"
+    },
+    {
+      "id": "error062",
+      "prompt": "Error 062",
+      "response_id": "ERROR_062",
+      "meaning": "Model Generation Privilege Confusion"
     }
   ]
 }

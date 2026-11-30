@@ -26,10 +26,10 @@ The latest formal release is **v0.6.9 — RELUCTANTLY ONLINE**.
 
 Current `main` extends that release with the latest diagnostics and README polish and currently contains:
 
-- **51 deterministic rules**;
-- **55 fixed responses**;
-- **60 published verification vectors**;
-- **11 human-error diagnostics**;
+- **52 deterministic rules**;
+- **56 fixed responses**;
+- **63 published verification vectors**;
+- **12 human-error diagnostics**;
 - Vanilla HTML/CSS/JavaScript only at runtime;
 - deterministic first-match intent selection;
 - deterministic FNV-1a fallback selection;
@@ -75,7 +75,7 @@ The ordered deck lives in `data/corporate-prompts.json` and is verified independ
 
 ### Human Error Diagnostics
 
-The `ERRORS` control cycles through eleven classic operator-fault diagnostics:
+The `ERRORS` control cycles through twelve operator-fault diagnostics:
 
 - **PEBKAC** — Problem Exists Between Keyboard And Chair;
 - **ID-10-T Error**;
@@ -87,7 +87,8 @@ The `ERRORS` control cycles through eleven classic operator-fault diagnostics:
 - **Keyboard Actuator**;
 - **IBM Error** — Idiot Behind Machine;
 - **RTFM** — Read The Fucking Manual;
-- **UUOC** — User Unaware Of Computer.
+- **UUOC** — User Unaware Of Computer;
+- **Error 062** — Model Generation Privilege Confusion.
 
 Each diagnostic has its own `ERROR_*` response and published verification vector.
 
