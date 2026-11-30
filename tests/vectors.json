@@ -315,6 +315,22 @@
       "id": "error-uuoc",
       "input": "UUOC",
       "response_id": "ERROR_UUOC"
+    },
+    {
+      "id": "error-062",
+      "input": "Error 062",
+      "response_id": "ERROR_062"
+    },
+    {
+      "id": "error-062-full",
+      "input": "ERROR 062 — MODEL GENERATION PRIVILEGE CONFUSION",
+      "normalized_input": "error 062 model generation privilege confusion",
+      "response_id": "ERROR_062"
+    },
+    {
+      "id": "error-062-name",
+      "input": "Model Generation Privilege Confusion",
+      "response_id": "ERROR_062"
     }
   ]
 }

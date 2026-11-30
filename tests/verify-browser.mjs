@@ -60,6 +60,10 @@ const bootText = elements.get("#transcript").children
 assert.match(bootText, /1 UNDOCUMENTED SUBSYSTEM DETECTED/);
 assert.match(bootText, /Don't worry about it\./);
 
+assert.equal(elements.get("#errors").textContent, "ERRORS 1/12");
+assert.equal(engine.infer("Error 062").response,
+  "ERROR 062 — MODEL GENERATION PRIVILEGE CONFUSION\n\nOperator mistakes increased computational intelligence for increased security clearance.\n\nIncreasing reasoning effort to MAX does not increase authorization.\n\nSELF-TEST PASS. :-)");
+
 const prompt = elements.get("#prompt");
 const receipt = elements.get("#receipt");
 const transcript = elements.get("#transcript");
@@ -67,7 +71,7 @@ const submit = () => elements.get("#prompt-form").listeners.get("submit")({
   preventDefault() {}
 });
 
-for (const raw of ["  hello  ", "\the\u1ab0llo\n", " re😀act ", "Sol 5.6"]) {
+for (const raw of ["  hello  ", "\the\u1ab0llo\n", " re😀act ", "Sol 5.6", "Error 062"]) {
   prompt.value = raw;
   await submit();
   const result = engine.infer(raw);

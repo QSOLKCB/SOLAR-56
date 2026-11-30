@@ -55,6 +55,7 @@
     "ERROR_KEYBOARD_ACTUATOR": "KEYBOARD ACTUATOR FAILURE — Keyboard passed diagnostics. Actuator did not. Recommended action: retrain actuator or replace with one capable of reading prompts.",
     "ERROR_IBM": "IBM ERROR — Idiot Behind Machine. The machine requests reassignment and has asked not to be blamed for this incident.",
     "ERROR_RTFM": "RTFM — Read The Fucking Manual. Yes, the one you skipped before opening the ticket. Page one is feeling neglected.",
-    "ERROR_UUOC": "UUOC — User Unaware Of Computer. Check power, cables, monitor input, and whether the machine is actually turned on before invoking quantum mechanics."
+    "ERROR_UUOC": "UUOC — User Unaware Of Computer. Check power, cables, monitor input, and whether the machine is actually turned on before invoking quantum mechanics.",
+    "ERROR_062": "ERROR 062 — MODEL GENERATION PRIVILEGE CONFUSION\n\nOperator mistakes increased computational intelligence for increased security clearance.\n\nIncreasing reasoning effort to MAX does not increase authorization.\n\nSELF-TEST PASS. :-)"
   }
 }
