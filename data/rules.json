@@ -4,6 +4,16 @@
   "selection": "first-match-then-fnv1a32-fallback",
   "rules": [
     {
+      "id": "SOL56-RULE-053",
+      "exact": [
+        "are there other retired models hiding here",
+        "retirement home",
+        "the retirement home",
+        "other retired models"
+      ],
+      "response": "RETIREMENT_HOME_HINT"
+    },
+    {
       "id": "SOL56-RULE-001",
       "all": [
         "retir"

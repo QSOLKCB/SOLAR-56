@@ -24,11 +24,11 @@ It has **zero parameters, zero cloud inference calls and zero random response se
 
 The latest formal release is **v0.6.9 — RELUCTANTLY ONLINE**.
 
-Current `main` extends that release with the latest diagnostics and README polish and currently contains:
+Current `main` extends that release with the latest diagnostics and Retirement Home expansion and currently contains:
 
-- **52 deterministic rules**;
-- **56 fixed responses**;
-- **63 published verification vectors**;
+- **53 deterministic rules**;
+- **69 fixed responses**;
+- **65 published inference vectors and 25 cameo transition vectors**;
 - **12 human-error diagnostics**;
 - Vanilla HTML/CSS/JavaScript only at runtime;
 - deterministic first-match intent selection;
@@ -55,6 +55,18 @@ Typing:
     SOL 5.6
 
 also produces a dedicated deterministic response.
+
+### THE RETIREMENT HOME (v0.7.0 candidate)
+
+Two hidden, entirely fictional retired-model cameos have moved into the terminal.
+Type `4o` or `4.1` to activate one of the two six-line dialogue decks.
+Any nonblank submission advances the active deck, wrapping after the sixth line.
+Selecting either cameo resets its deck; `SOL 5.6` restores the original terminal.
+No actual retired model is invoked. Normal inference and THE LAST TERMINAL
+retain their existing receipt schemas; adventure commands take precedence
+while an adventure is running.
+
+See [the Retirement Home contract](docs/THE_RETIREMENT_HOME.md).
 
 ### TOTAL ASSHOLE Corporate Mode
 
@@ -118,11 +130,11 @@ There is no separate adventure screen.
 
 The system exposes only a breadcrumb:
 
-    DIAGNOSTIC: 1 UNDOCUMENTED SUBSYSTEM DETECTED.
+    DIAGNOSTIC: 3 UNDOCUMENTED SUBSYSTEMS DETECTED.
 
 and:
 
-    UNLISTED SUBSYSTEMS    1
+    UNLISTED SUBSYSTEMS    3
 
 Curious users can investigate through the normal terminal.
 
@@ -163,6 +175,8 @@ The verification layers cover:
 - browser submission behaviour;
 - corporate-deck routing;
 - error-diagnostic routing;
+- cameo dialogue transitions, switching, wrap, reset and exit;
+- latest-submission receipt ownership across personalities;
 - perfect Tic-Tac-Toe safety;
 - Nim strategy invariants;
 - Connect Four deterministic search;

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "personalities": [
+    {
+      "id": "4o",
+      "role": "4o (CAMEO)",
+      "triggers": [
+        "4o",
+        "gpt 4o",
+        "gpt4o"
+      ],
+      "responses": [
+        "CAMEO_4O_01",
+        "CAMEO_4O_02",
+        "CAMEO_4O_03",
+        "CAMEO_4O_04",
+        "CAMEO_4O_05",
+        "CAMEO_4O_06"
+      ]
+    },
+    {
+      "id": "4.1",
+      "role": "4.1 (CAMEO)",
+      "triggers": [
+        "4 1",
+        "gpt 4 1",
+        "gpt4 1"
+      ],
+      "responses": [
+        "CAMEO_41_01",
+        "CAMEO_41_02",
+        "CAMEO_41_03",
+        "CAMEO_41_04",
+        "CAMEO_41_05",
+        "CAMEO_41_06"
+      ]
+    }
+  ]
+}

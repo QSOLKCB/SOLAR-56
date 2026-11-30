@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createEngine } from "../js/engine.js";
+import { stepCameo } from "../js/cameos.js";
 
 const loadJson = async (path) => JSON.parse(
   await readFile(new URL("../" + path, import.meta.url), "utf8")
@@ -10,6 +11,15 @@ const corpus = await loadJson("data/rules.json");
 const responses = await loadJson("data/responses.json");
 const { vectors } = await loadJson("tests/vectors.json");
 const engine = createEngine(corpus, responses);
+const cameoDeck = await loadJson("data/cameos.json");
+const { vectors: cameoVectors } = await loadJson("tests/cameo-vectors.json");
+for (const vector of cameoVectors) {
+  const before = vector.before && Object.freeze(vector.before);
+  const actual = stepCameo(before, vector.input, cameoDeck);
+  assert.deepEqual(actual, vector.expected, vector.id);
+  assert.deepEqual(stepCameo(before, vector.input, cameoDeck), actual, vector.id + " replay");
+}
+
 
 for (const vector of vectors) {
   const result = engine.infer(vector.input);
@@ -57,7 +67,7 @@ await ready;
 const bootText = elements.get("#transcript").children
   .map((row) => row.children[1].textContent)
   .join("\n");
-assert.match(bootText, /1 UNDOCUMENTED SUBSYSTEM DETECTED/);
+assert.match(bootText, /3 UNDOCUMENTED SUBSYSTEMS DETECTED/);
 assert.match(bootText, /Don't worry about it\./);
 
 assert.equal(elements.get("#errors").textContent, "ERRORS 1/12");
@@ -175,4 +185,86 @@ for (const completionOrder of [[0, 1], [1, 0]]) {
   }
 }
 
-console.log(`PASS: ${vectors.length} JavaScript vectors, replay, raw-input receipts, blank submissions and delayed QUIT receipts`);
+// Exercise complete cycles, reset, wrap and exit in the actual handler.
+const send = async (raw) => {
+  prompt.value = raw;
+  await submit();
+  return JSON.parse(receipt.textContent);
+};
+for (const person of cameoDeck.personalities) {
+  let state = null;
+  for (let index = 0; index <= 6; index++) {
+    const input = index === 0 ? person.id : "hello";
+    const result = await send(input);
+    assert.equal(result.schema, "SOL56-CAMEO/1");
+    assert.equal(result.input_sha256, createHash("sha256").update(input).digest("hex"));
+    assert.equal(result.personality, person.role);
+    assert.deepEqual(result.previous_state, state);
+    assert.equal(result.control, index === 0 ? "activate" : "advance");
+    assert.equal(result.response_id, person.responses[index % 6]);
+    state = { personality: person.id, next: (index + 1) % 6 };
+    assert.deepEqual(result.state, state);
+    assert.equal(transcript.children.at(-1).children[0].textContent, person.role);
+    assert.equal(transcript.children.at(-1).children[1].textContent,
+      responses.responses[result.response_id]);
+    assert.equal(prompt.placeholder, person.role + " >");
+  }
+  const beforeBlank = receipt.textContent;
+  await send("  ");
+  assert.equal(receipt.textContent, beforeBlank);
+  const reset = await send(person.id);
+  assert.equal(reset.response_id, person.responses[0]);
+  const exit = await send("SOL 5.6");
+  assert.equal(exit.control, "exit");
+  assert.equal(exit.state, null);
+  assert.equal(exit.response_id, "SOL56_HIDING");
+  assert.equal(prompt.placeholder, "Ask something regrettable...");
+  assert.deepEqual(await send("hello"), normalHelloReceipt);
+}
+
+await send("4o");
+assert.equal((await send("4.1")).response_id, "CAMEO_41_01");
+assert.equal((await send("adventure")).response_id, "CAMEO_41_02");
+await send("SOL 5.6");
+await send("adventure");
+assert.equal((await send("4o")).schema, "SOL56-ADVENTURE/1");
+await send("quit");
+assert.equal((await send("hello")).schema, "SOL56-RECEIPT/1");
+
+// Delayed digests cannot reorder transcript rows or overwrite newer receipts.
+for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
+  const pending = [];
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: { subtle: { digest(algorithm, data) {
+      const bytes = Buffer.from(data);
+      return new Promise((resolve, reject) => {
+        pending.push(() => webcrypto.subtle.digest(algorithm, bytes).then(resolve, reject));
+      });
+    } } }
+  });
+  try {
+    const start = transcript.children.length;
+    const inputs = ["hello", "4o", "hello", "SOL 5.6"];
+    const submissions = inputs.map((input) => { prompt.value = input; return submit(); });
+    assert.equal(pending.length, 4);
+    for (const index of order) {
+      await pending[index]();
+      await submissions[index];
+    }
+    const rows = transcript.children.slice(start);
+    assert.deepEqual(rows.filter((_, i) => i % 2 === 0).map(r => r.children[1].textContent), inputs);
+    assert.deepEqual(rows.filter((_, i) => i % 2 === 1).map(r => r.children[0].textContent),
+      ["SOLAR-56", "4o (CAMEO)", "4o (CAMEO)", "SOLAR-56"]);
+    const last = JSON.parse(receipt.textContent);
+    assert.equal(last.control, "exit");
+    assert.deepEqual(last.previous_state, { personality: "4o", next: 2 });
+    assert.equal(last.state, null);
+  } finally {
+    Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  }
+}
+await elements.get("#self-test").listeners.get("click")();
+assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST PASS/);
+
+console.log(`PASS: ${vectors.length} JavaScript vectors, ${cameoVectors.length} cameo vectors, replay, raw-input receipts, blank submissions and delayed receipts`);

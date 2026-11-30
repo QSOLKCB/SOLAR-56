@@ -43,6 +43,8 @@ The browser displays:
 
 The receipt intentionally contains no wall-clock time.
 
+Cameos use a separate `SOL56-CAMEO/1` receipt. Selection depends on the explicit prior personality and bounded next-line index as well as normalized input. The receipt records the prior and resulting state, response ID, role and control action. State changes and transcript rows commit synchronously; only the newest submission may publish its digest-backed receipt. Normal inference and adventure schemas remain unchanged.
+
 ## Independent verification
 
 `tests/verify.py` independently implements canonicalization, ordered rule matching and fallback selection using only the Python standard library.
@@ -56,4 +58,4 @@ It validates:
 - published input/response vectors;
 - repeated-inference stability.
 
-The browser SELF-TEST executes the same published vectors against the JavaScript runtime.
+The browser SELF-TEST executes the published inference and cameo transition vectors against the JavaScript runtime without changing live dialogue state. The Python verifier independently evaluates the cameo vectors.
