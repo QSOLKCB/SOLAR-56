@@ -67,6 +67,7 @@ async function boot() {
   let adventureState = null;
   let cameoState = null;
   let receiptRequestId = 0;
+  let submissionQueue = Promise.resolve();
 
   appendMessage("SYSTEM", "SOLAR-56 deterministic reference runtime initialized.", "system");
   if (!cameoDeck) {
@@ -93,15 +94,11 @@ async function boot() {
     "solar"
   );
 
-  async function infer(rawInput) {
-    const requestId = ++receiptRequestId;
+  function infer(rawInput, digest) {
     const result = engine.infer(rawInput);
-    // Commit transcript rows in submission order before asynchronous hashing.
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", result.response, "solar");
-    const digest = await sha256Hex(rawInput);
-    if (requestId !== receiptRequestId) return;
-    receipt.textContent = JSON.stringify({
+    return {
       schema: "SOL56-RECEIPT/1",
       input_sha256: digest,
       normalized_input: result.normalized,
@@ -110,19 +107,16 @@ async function boot() {
       deterministic: true,
       timestamp: null,
       note: "Time intentionally omitted: receipts must not change because a clock advanced."
-    }, null, 2);
+    };
   }
 
-  async function handleCameo(rawInput, outcome) {
-    const requestId = ++receiptRequestId;
+  function handleCameo(rawInput, outcome, digest) {
     const previousState = cameoState;
     cameoState = outcome.state;
     appendMessage("USER", rawInput, "user");
     appendMessage(outcome.role, responses.responses[outcome.responseId], cameoState ? "cameo" : "solar");
     promptInput.placeholder = cameoState ? outcome.role + " >" : "Ask something regrettable...";
-    const digest = await sha256Hex(rawInput);
-    if (requestId !== receiptRequestId) return;
-    receipt.textContent = JSON.stringify({
+    return {
       schema: "SOL56-CAMEO/1",
       input_sha256: digest,
       normalized_input: canonicalize(rawInput),
@@ -133,15 +127,11 @@ async function boot() {
       response_id: outcome.responseId,
       deterministic: true,
       timestamp: null
-    }, null, 2);
+    };
   }
 
-  async function writeAdventureReceipt(rawInput, state, control = null) {
-    const requestId = ++receiptRequestId;
-    const digest = await sha256Hex(rawInput);
-    // Only the latest submitted command owns the receipt pane.
-    if (requestId !== receiptRequestId) return;
-    receipt.textContent = JSON.stringify({
+  function adventureReceipt(rawInput, state, digest, control = null) {
+    return {
       schema: "SOL56-ADVENTURE/1",
       command_sha256: digest,
       normalized_command: canonicalize(rawInput),
@@ -154,18 +144,18 @@ async function boot() {
       control,
       deterministic: true,
       timestamp: null
-    }, null, 2);
+    };
   }
 
-  async function startAdventure(rawInput) {
+  function startAdventure(rawInput, digest) {
     adventureState = createAdventureState();
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", adventureIntro(adventureState), "solar");
     promptInput.placeholder = "ADVENTURE >";
-    await writeAdventureReceipt(rawInput, adventureState, "start");
+    return adventureReceipt(rawInput, adventureState, digest, "start");
   }
 
-  async function handleAdventure(rawInput) {
+  function handleAdventure(rawInput, digest) {
     appendMessage("USER", rawInput, "user");
     const outcome = runAdventureCommand(adventureState, rawInput);
     adventureState = outcome.state;
@@ -175,7 +165,7 @@ async function boot() {
       adventureState = null;
       promptInput.placeholder = "Ask something regrettable...";
     }
-    await writeAdventureReceipt(rawInput, outcome.state, outcome.control);
+    return adventureReceipt(rawInput, outcome.state, digest, outcome.control);
   }
 
   form.addEventListener("submit", async (event) => {
@@ -185,23 +175,38 @@ async function boot() {
 
     promptInput.value = "";
     promptInput.focus();
+    const requestId = ++receiptRequestId;
+    receipt.textContent = "";
+    // Hash concurrently, but commit successful turns in submission order.
+    const hashResult = sha256Hex(rawInput).then(
+      (digest) => ({ digest }),
+      (error) => ({ failed: true, error })
+    );
 
-    try {
+    submissionQueue = submissionQueue.then(async () => {
+      const hash = await hashResult;
+      if (hash.failed) throw hash.error;
+      let result;
       if (adventureState) {
-        await handleAdventure(rawInput);
+        result = handleAdventure(rawInput, hash.digest);
       } else {
         const cameo = cameoDeck && stepCameo(cameoState, rawInput, cameoDeck);
         if (cameo) {
-          await handleCameo(rawInput, cameo);
+          result = handleCameo(rawInput, cameo, hash.digest);
         } else if (isAdventureTrigger(rawInput)) {
-          await startAdventure(rawInput);
+          result = startAdventure(rawInput, hash.digest);
         } else {
-          await infer(rawInput);
+          result = infer(rawInput, hash.digest);
         }
       }
-    } catch (error) {
+      if (requestId === receiptRequestId) {
+        receipt.textContent = JSON.stringify(result, null, 2);
+      }
+    }).catch((error) => {
+      if (requestId !== receiptRequestId) return;
       appendMessage("SYSTEM", "INFERENCE FAILURE: " + error.message, "system");
-    }
+    });
+    await submissionQueue;
   });
 
   document.querySelectorAll("[data-prompt]").forEach((button) => {
