@@ -102,7 +102,8 @@ def verify_cameos(responses: dict) -> int:
             if before is None:
                 return None
             person = next(p for p in people if p["id"] == before["personality"])
-            index, control = before["next"], "advance"
+            index = fnv1a32(command) % len(person["responses"])
+            control = "advance"
         return dict(state=dict(personality=person["id"],
                                next=(index + 1) % len(person["responses"])),
                     control=control, responseId=person["responses"][index],
@@ -121,6 +122,13 @@ def verify_cameos(responses: dict) -> int:
             covered.add(actual["responseId"])
     if not set(ids).issubset(covered):
         fail("missing cameo response coverage")
+    for person in people:
+        for index in range(len(person["responses"])):
+            before = dict(personality=person["id"], next=index)
+            for raw in ["hello", "  HÉLLO!  "]:
+                actual = transition(before, raw)
+                if actual["responseId"] != person["responses"][3]:
+                    fail("cameo selection depends on dialogue index")
     return len(seen)
 
 

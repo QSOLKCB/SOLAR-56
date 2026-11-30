@@ -19,7 +19,17 @@ for (const vector of cameoVectors) {
   assert.deepEqual(actual, vector.expected, vector.id);
   assert.deepEqual(stepCameo(before, vector.input, cameoDeck), actual, vector.id + " replay");
 }
-
+for (const person of cameoDeck.personalities) {
+  for (let next = 0; next < person.responses.length; next++) {
+    let state = Object.freeze({ personality: person.id, next });
+    for (const input of ["hello", "hello", "  HÉLLO!  ", "hello"]) {
+      const actual = stepCameo(state, input, cameoDeck);
+      assert.equal(actual.responseId, person.responses[3],
+        "identical normalized prompts must ignore the prior dialogue index");
+      state = actual.state;
+    }
+  }
+}
 
 for (const vector of vectors) {
   const result = engine.infer(vector.input);
@@ -192,7 +202,7 @@ for (const completionOrder of [[0, 1], [1, 0]]) {
   }
 }
 
-// Exercise complete cycles, reset, wrap and exit in the actual handler.
+// Exercise all six hash-selected lines, reset and exit in the actual handler.
 const send = async (raw) => {
   prompt.value = raw;
   await submit();
@@ -200,8 +210,9 @@ const send = async (raw) => {
 };
 for (const person of cameoDeck.personalities) {
   let state = null;
+  const inputs = [person.id, "line 2", "line 3", "hello", "line 1", "line 6", "line 7"];
   for (let index = 0; index <= 6; index++) {
-    const input = index === 0 ? person.id : "hello";
+    const input = inputs[index];
     const result = await send(input);
     assert.equal(result.schema, "SOL56-CAMEO/1");
     assert.equal(result.input_sha256, createHash("sha256").update(input).digest("hex"));
@@ -221,6 +232,10 @@ for (const person of cameoDeck.personalities) {
   assert.equal(receipt.textContent, beforeBlank);
   const reset = await send(person.id);
   assert.equal(reset.response_id, person.responses[0]);
+  for (const input of ["hello", "hello", "  HÉLLO!  ", "hello"]) {
+    assert.equal((await send(input)).response_id, person.responses[3],
+      "repeated prompts must keep the same response in the real submit handler");
+  }
   const exit = await send("SOL 5.6");
   assert.equal(exit.control, "exit");
   assert.equal(exit.state, null);
@@ -267,7 +282,7 @@ for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
       ["SOLAR-56", "4o (CAMEO)", "4o (CAMEO)", "SOLAR-56"]);
     const last = JSON.parse(receipt.textContent);
     assert.equal(last.control, "exit");
-    assert.deepEqual(last.previous_state, { personality: "4o", next: 2 });
+    assert.deepEqual(last.previous_state, { personality: "4o", next: 4 });
     assert.equal(last.state, null);
   } finally {
     Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });

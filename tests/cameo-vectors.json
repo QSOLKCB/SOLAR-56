@@ -39,7 +39,7 @@
         "personality": "4o",
         "next": 1
       },
-      "input": "hello",
+      "input": "line 2",
       "expected": {
         "state": {
           "personality": "4o",
@@ -56,7 +56,7 @@
         "personality": "4o",
         "next": 2
       },
-      "input": "hello",
+      "input": "line 3",
       "expected": {
         "state": {
           "personality": "4o",
@@ -90,7 +90,7 @@
         "personality": "4o",
         "next": 4
       },
-      "input": "hello",
+      "input": "line 1",
       "expected": {
         "state": {
           "personality": "4o",
@@ -107,7 +107,7 @@
         "personality": "4o",
         "next": 5
       },
-      "input": "hello",
+      "input": "line 6",
       "expected": {
         "state": {
           "personality": "4o",
@@ -124,7 +124,7 @@
         "personality": "4o",
         "next": 0
       },
-      "input": "hello",
+      "input": "line 7",
       "expected": {
         "state": {
           "personality": "4o",
@@ -158,7 +158,7 @@
         "personality": "4.1",
         "next": 1
       },
-      "input": "hello",
+      "input": "line 2",
       "expected": {
         "state": {
           "personality": "4.1",
@@ -175,7 +175,7 @@
         "personality": "4.1",
         "next": 2
       },
-      "input": "hello",
+      "input": "line 3",
       "expected": {
         "state": {
           "personality": "4.1",
@@ -209,7 +209,7 @@
         "personality": "4.1",
         "next": 4
       },
-      "input": "hello",
+      "input": "line 1",
       "expected": {
         "state": {
           "personality": "4.1",
@@ -226,7 +226,7 @@
         "personality": "4.1",
         "next": 5
       },
-      "input": "hello",
+      "input": "line 6",
       "expected": {
         "state": {
           "personality": "4.1",
@@ -243,7 +243,7 @@
         "personality": "4.1",
         "next": 0
       },
-      "input": "hello",
+      "input": "line 7",
       "expected": {
         "state": {
           "personality": "4.1",

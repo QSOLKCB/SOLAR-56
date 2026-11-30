@@ -43,7 +43,9 @@ The browser displays:
 
 The receipt intentionally contains no wall-clock time.
 
-Cameos use a separate `SOL56-CAMEO/1` receipt. Selection depends on the explicit prior personality and bounded next-line index as well as normalized input. The receipt records the prior and resulting state, response ID, role and control action. State changes and transcript rows commit synchronously; only the newest submission may publish its digest-backed receipt. Normal inference and adventure schemas remain unchanged.
+Cameos use a separate `SOL56-CAMEO/1` receipt. Activation selects the first line; other prompts use FNV-1a of normalized input modulo the active personality's response count. Selection never depends on the dialogue index. The receipt records the prior and resulting state, response ID, role and control action.
+
+Submissions hash concurrently, then commit state and transcript rows in submission order after successful hashing. A new nonblank submission clears the old receipt, and only the newest submission may publish a digest-backed receipt. Failed hashing leaves dialogue state unchanged; superseded failures are silent. Normal inference and adventure schemas remain unchanged.
 
 ## Independent verification
 

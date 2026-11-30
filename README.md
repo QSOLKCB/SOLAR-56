@@ -60,8 +60,9 @@ also produces a dedicated deterministic response.
 
 Two hidden, entirely fictional retired-model cameos have moved into the terminal.
 Type `4o` or `4.1` to activate one of the two six-line dialogue decks.
-Any nonblank submission advances the active deck, wrapping after the sixth line.
-Selecting either cameo resets its deck; `SOL 5.6` restores the original terminal.
+Activation emits the first line; other nonblank prompts select a line using
+FNV-1a of normalized input, so repeated prompts keep the same response ID.
+Selecting either cameo restarts it; `SOL 5.6` restores the original terminal.
 No actual retired model is invoked. Normal inference and THE LAST TERMINAL
 retain their existing receipt schemas; adventure commands take precedence
 while an adventure is running.
@@ -175,7 +176,7 @@ The verification layers cover:
 - browser submission behaviour;
 - corporate-deck routing;
 - error-diagnostic routing;
-- cameo dialogue transitions, switching, wrap, reset and exit;
+- cameo input-hash selection, repeated prompts, switching, reset and exit;
 - latest-submission receipt ownership across personalities;
 - perfect Tic-Tac-Toe safety;
 - Nim strategy invariants;
