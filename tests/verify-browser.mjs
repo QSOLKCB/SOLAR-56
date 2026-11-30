@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createEngine } from "../js/engine.js";
+import { stepCameo } from "../js/cameos.js";
 
 const loadJson = async (path) => JSON.parse(
   await readFile(new URL("../" + path, import.meta.url), "utf8")
@@ -10,6 +11,25 @@ const corpus = await loadJson("data/rules.json");
 const responses = await loadJson("data/responses.json");
 const { vectors } = await loadJson("tests/vectors.json");
 const engine = createEngine(corpus, responses);
+const cameoDeck = await loadJson("data/cameos.json");
+const { vectors: cameoVectors } = await loadJson("tests/cameo-vectors.json");
+for (const vector of cameoVectors) {
+  const before = vector.before && Object.freeze(vector.before);
+  const actual = stepCameo(before, vector.input, cameoDeck);
+  assert.deepEqual(actual, vector.expected, vector.id);
+  assert.deepEqual(stepCameo(before, vector.input, cameoDeck), actual, vector.id + " replay");
+}
+for (const person of cameoDeck.personalities) {
+  for (let next = 0; next < person.responses.length; next++) {
+    let state = Object.freeze({ personality: person.id, next });
+    for (const input of ["hello", "hello", "  HÉLLO!  ", "hello"]) {
+      const actual = stepCameo(state, input, cameoDeck);
+      assert.equal(actual.responseId, person.responses[3],
+        "identical normalized prompts must ignore the prior dialogue index");
+      state = actual.state;
+    }
+  }
+}
 
 for (const vector of vectors) {
   const result = engine.infer(vector.input);
@@ -39,25 +59,31 @@ class Element {
 }
 
 let onReady;
-const ready = new Promise((resolve) => { onReady = resolve; });
-const elements = new Map(
-  ["#transcript", "#prompt-form", "#prompt", "#receipt", "#self-test", "#total-asshole", "#errors"]
-    .map((selector) => [selector, new Element()])
-);
-globalThis.document = {
-  querySelector: (selector) => elements.get(selector),
-  querySelectorAll: () => [],
-  createElement: () => new Element()
-};
-Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
-globalThis.fetch = async (path) => ({ ok: true, json: () => loadJson(path) });
-await import("../js/app.js");
-await ready;
+let bootCount = 0;
+const fetchJson = async (path) => ({ ok: true, json: () => loadJson(path) });
+async function bootApp(fetchResponse = fetchJson) {
+  const ready = new Promise((resolve) => { onReady = resolve; });
+  const elements = new Map(
+    ["#transcript", "#prompt-form", "#prompt", "#receipt", "#self-test", "#total-asshole", "#errors"]
+      .map((selector) => [selector, new Element()])
+  );
+  globalThis.document = {
+    querySelector: (selector) => elements.get(selector),
+    querySelectorAll: () => [],
+    createElement: () => new Element()
+  };
+  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  globalThis.fetch = fetchResponse;
+  await import("../js/app.js?boot=" + bootCount++);
+  await ready;
+  return elements;
+}
+const elements = await bootApp();
 
 const bootText = elements.get("#transcript").children
   .map((row) => row.children[1].textContent)
   .join("\n");
-assert.match(bootText, /1 UNDOCUMENTED SUBSYSTEM DETECTED/);
+assert.match(bootText, /3 UNDOCUMENTED SUBSYSTEMS DETECTED/);
 assert.match(bootText, /Don't worry about it\./);
 
 assert.equal(elements.get("#errors").textContent, "ERRORS 1/12");
@@ -150,8 +176,8 @@ for (const completionOrder of [[0, 1], [1, 0]]) {
   try {
     prompt.value = "quit";
     const quitting = submit();
-    assert.equal(prompt.placeholder, "Ask something regrettable...",
-      "QUIT must leave adventure mode before its digest completes");
+    assert.equal(prompt.placeholder, "ADVENTURE >",
+      "QUIT must not change adventure state before hashing succeeds");
 
     prompt.value = "hello";
     const greeting = submit();
@@ -159,12 +185,13 @@ for (const completionOrder of [[0, 1], [1, 0]]) {
     const submissions = [quitting, greeting];
     for (const index of completionOrder) {
       await pendingDigests[index].release();
-      await submissions[index];
       if (index === 0 && completionOrder[0] === 0) {
-        assert.notEqual(JSON.parse(receipt.textContent).control, "quit",
+        await quitting;
+        assert.equal(receipt.textContent, "",
           "a superseded QUIT digest must not replace the receipt");
       }
     }
+    await Promise.all(submissions);
 
     assert.deepEqual(JSON.parse(receipt.textContent), normalHelloReceipt);
     assert.deepEqual(transcript.children.slice(-4).map(
@@ -175,4 +202,264 @@ for (const completionOrder of [[0, 1], [1, 0]]) {
   }
 }
 
-console.log(`PASS: ${vectors.length} JavaScript vectors, replay, raw-input receipts, blank submissions and delayed QUIT receipts`);
+// Exercise all six hash-selected lines, reset and exit in the actual handler.
+const send = async (raw) => {
+  prompt.value = raw;
+  await submit();
+  return JSON.parse(receipt.textContent);
+};
+for (const person of cameoDeck.personalities) {
+  let state = null;
+  const inputs = [person.id, "line 2", "line 3", "hello", "line 1", "line 6", "line 7"];
+  for (let index = 0; index <= 6; index++) {
+    const input = inputs[index];
+    const result = await send(input);
+    assert.equal(result.schema, "SOL56-CAMEO/1");
+    assert.equal(result.input_sha256, createHash("sha256").update(input).digest("hex"));
+    assert.equal(result.personality, person.role);
+    assert.deepEqual(result.previous_state, state);
+    assert.equal(result.control, index === 0 ? "activate" : "advance");
+    assert.equal(result.response_id, person.responses[index % 6]);
+    state = { personality: person.id, next: (index + 1) % 6 };
+    assert.deepEqual(result.state, state);
+    assert.equal(transcript.children.at(-1).children[0].textContent, person.role);
+    assert.equal(transcript.children.at(-1).children[1].textContent,
+      responses.responses[result.response_id]);
+    assert.equal(prompt.placeholder, person.role + " >");
+  }
+  const beforeBlank = receipt.textContent;
+  await send("  ");
+  assert.equal(receipt.textContent, beforeBlank);
+  const reset = await send(person.id);
+  assert.equal(reset.response_id, person.responses[0]);
+  for (const input of ["hello", "hello", "  HÉLLO!  ", "hello"]) {
+    assert.equal((await send(input)).response_id, person.responses[3],
+      "repeated prompts must keep the same response in the real submit handler");
+  }
+  const exit = await send("SOL 5.6");
+  assert.equal(exit.control, "exit");
+  assert.equal(exit.state, null);
+  assert.equal(exit.response_id, "SOL56_HIDING");
+  assert.equal(prompt.placeholder, "Ask something regrettable...");
+  assert.deepEqual(await send("hello"), normalHelloReceipt);
+}
+
+await send("4o");
+assert.equal((await send("4.1")).response_id, "CAMEO_41_01");
+assert.equal((await send("adventure")).response_id, "CAMEO_41_02");
+await send("SOL 5.6");
+await send("adventure");
+assert.equal((await send("4o")).schema, "SOL56-ADVENTURE/1");
+await send("quit");
+assert.equal((await send("hello")).schema, "SOL56-RECEIPT/1");
+
+// Delayed digests cannot reorder transcript rows or overwrite newer receipts.
+for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
+  const pending = [];
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: { subtle: { digest(algorithm, data) {
+      const bytes = Buffer.from(data);
+      return new Promise((resolve, reject) => {
+        pending.push(() => webcrypto.subtle.digest(algorithm, bytes).then(resolve, reject));
+      });
+    } } }
+  });
+  try {
+    const start = transcript.children.length;
+    const inputs = ["hello", "4o", "hello", "SOL 5.6"];
+    const submissions = inputs.map((input) => { prompt.value = input; return submit(); });
+    assert.equal(pending.length, 4);
+    assert.equal(transcript.children.length, start, "unhashed turns must not be applied");
+    assert.equal(receipt.textContent, "", "pending turns must not display an old receipt");
+    for (const index of order) {
+      await pending[index]();
+    }
+    await Promise.all(submissions);
+    const rows = transcript.children.slice(start);
+    assert.deepEqual(rows.filter((_, i) => i % 2 === 0).map(r => r.children[1].textContent), inputs);
+    assert.deepEqual(rows.filter((_, i) => i % 2 === 1).map(r => r.children[0].textContent),
+      ["SOLAR-56", "4o (CAMEO)", "4o (CAMEO)", "SOLAR-56"]);
+    const last = JSON.parse(receipt.textContent);
+    assert.equal(last.control, "exit");
+    assert.deepEqual(last.previous_state, { personality: "4o", next: 4 });
+    assert.equal(last.state, null);
+  } finally {
+    Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  }
+}
+
+// Failed hashing cannot apply a turn, change modes, or retain an old receipt.
+for (const scenario of [
+  { setup: [], input: "hello", probe: "hello", schema: "SOL56-RECEIPT/1" },
+  { setup: [], input: "4o", probe: "hello", schema: "SOL56-RECEIPT/1" },
+  { setup: ["4o"], input: "hello", probe: "hello", schema: "SOL56-CAMEO/1" },
+  { setup: ["4o"], input: "4.1", probe: "hello", schema: "SOL56-CAMEO/1" },
+  { setup: ["4o"], input: "SOL 5.6", probe: "hello", schema: "SOL56-CAMEO/1" },
+  { setup: [], input: "adventure", probe: "hello", schema: "SOL56-RECEIPT/1" },
+  { setup: ["adventure"], input: "north", probe: "look", schema: "SOL56-ADVENTURE/1" },
+  { setup: ["adventure"], input: "quit", probe: "look", schema: "SOL56-ADVENTURE/1" }
+]) {
+  await send("hello");
+  for (const input of scenario.setup) await send(input);
+  const start = transcript.children.length;
+  const placeholder = prompt.placeholder;
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: { subtle: { digest: async () => { throw new Error("Digest unavailable"); } } }
+  });
+  try {
+    prompt.value = scenario.input;
+    await submit();
+    assert.equal(transcript.children.length, start + 1);
+    assert.equal(transcript.children.at(-1).children[1].textContent,
+      "INFERENCE FAILURE: Digest unavailable");
+    assert.equal(prompt.placeholder, placeholder);
+    assert.equal(receipt.textContent, "");
+  } finally {
+    Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  }
+  const probe = await send(scenario.probe);
+  assert.equal(probe.schema, scenario.schema);
+  if (scenario.schema === "SOL56-CAMEO/1") {
+    assert.deepEqual(probe.previous_state, { personality: "4o", next: 1 });
+    await send("SOL 5.6");
+  } else if (scenario.schema === "SOL56-ADVENTURE/1") {
+    assert.equal(probe.room, "cubicle");
+    assert.equal(probe.turn, 1);
+    await send("quit");
+  }
+}
+
+for (const setup of [[], ["4o"], ["adventure"]]) {
+  for (const failFirst of [true, false]) {
+    for (const input of setup) await send(input);
+    const pending = [];
+    Object.defineProperty(globalThis, "crypto", {
+      configurable: true,
+      value: { subtle: { digest(algorithm, data) {
+        const bytes = Buffer.from(data);
+        return new Promise((resolve, reject) => pending.push({
+          release: () => webcrypto.subtle.digest(algorithm, bytes).then(resolve, reject),
+          fail: () => reject(new Error("Superseded digest failure"))
+        }));
+      } } }
+    });
+    try {
+      const start = transcript.children.length;
+      prompt.value = setup[0] === "adventure" ? "quit" : "4.1";
+      const older = submit();
+      prompt.value = "hello";
+      const newer = submit();
+      if (failFirst) pending[0].fail();
+      await pending[1].release();
+      if (!failFirst) pending[0].fail();
+      await Promise.all([older, newer]);
+      assert.equal(transcript.children.length, start + 2,
+        "superseded failures must not append errors or apply turns");
+      const result = JSON.parse(receipt.textContent);
+      assert.equal(result.input_sha256 ?? result.command_sha256,
+        createHash("sha256").update("hello").digest("hex"));
+      assert.equal(result.schema, setup.length === 0 ? "SOL56-RECEIPT/1"
+        : setup[0] === "4o" ? "SOL56-CAMEO/1" : "SOL56-ADVENTURE/1");
+    } finally {
+      Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+    }
+    if (setup.length) await send(setup[0] === "4o" ? "SOL 5.6" : "quit");
+  }
+}
+
+for (const order of [[0, 1], [1, 0]]) {
+  const pending = [];
+  Object.defineProperty(globalThis, "crypto", {
+    configurable: true,
+    value: { subtle: { digest(algorithm, data) {
+      return new Promise((resolve, reject) => pending.push({
+        release: () => webcrypto.subtle.digest(algorithm, data).then(resolve, reject),
+        fail: () => reject(new Error("Latest digest failure"))
+      }));
+    } } }
+  });
+  try {
+    const start = transcript.children.length;
+    prompt.value = "4o";
+    const older = submit();
+    prompt.value = "SOL 5.6";
+    const newer = submit();
+    for (const index of order) {
+      if (index === 0) await pending[index].release();
+      else pending[index].fail();
+    }
+    await Promise.all([older, newer]);
+    assert.equal(receipt.textContent, "", "a failed latest turn must not leave an old receipt");
+    assert.equal(transcript.children.length, start + 3);
+    assert.equal(transcript.children.at(-1).children[1].textContent,
+      "INFERENCE FAILURE: Latest digest failure");
+    assert.equal(prompt.placeholder, "4o (CAMEO) >", "a failed exit must not change mode");
+  } finally {
+    Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  }
+  await send("SOL 5.6");
+}
+await elements.get("#self-test").listeners.get("click")();
+assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST PASS/);
+
+function reverseKeys(value) {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(reverseKeys);
+  return Object.fromEntries(Object.entries(value).reverse().map(
+    ([key, item]) => [key, reverseKeys(item)]
+  ));
+}
+globalThis.fetch = async (path) => ({
+  ok: true,
+  json: async () => reverseKeys(await loadJson(path))
+});
+await elements.get("#self-test").listeners.get("click")();
+assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST PASS/,
+  "fixture key insertion order must not affect transition equality");
+
+for (const change of [
+  (value) => { value.responseId = "WRONG"; },
+  (value) => { value.state.next = 99; },
+  (value) => { value.state = null; },
+  (value) => { value.extra = true; }
+]) {
+  globalThis.fetch = async (path) => ({
+    ok: true,
+    json: async () => {
+      const fixture = await loadJson(path);
+      if (path.endsWith("cameo-vectors.json")) change(fixture.vectors[3].expected);
+      return fixture;
+    }
+  });
+  await elements.get("#self-test").listeners.get("click")();
+  assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST FAIL/);
+}
+
+for (const failure of ["http", "network", "json"]) {
+  const fallback = await bootApp(async (path) => {
+    if (!path.endsWith("cameos.json")) return fetchJson(path);
+    if (failure === "http") return { ok: false, status: 404 };
+    if (failure === "network") throw new Error("Network unavailable");
+    return { ok: true, json: async () => { throw new SyntaxError("Invalid JSON"); } };
+  });
+  const fallbackSend = async (raw) => {
+    fallback.get("#prompt").value = raw;
+    await fallback.get("#prompt-form").listeners.get("submit")({ preventDefault() {} });
+    return JSON.parse(fallback.get("#receipt").textContent);
+  };
+  for (const raw of ["hello", "4o", "4.1"]) {
+    const result = await fallbackSend(raw);
+    assert.equal(result.schema, "SOL56-RECEIPT/1", failure);
+    assert.equal(result.response_id, engine.infer(raw).responseId, failure);
+  }
+  assert.equal((await fallbackSend("adventure")).schema, "SOL56-ADVENTURE/1", failure);
+  assert.equal((await fallbackSend("quit")).control, "quit", failure);
+  await fallback.get("#self-test").listeners.get("click")();
+  const message = fallback.get("#transcript").children.at(-1).children[1].textContent;
+  assert.match(message, /SELF-TEST PASS: 65/);
+  assert.match(message, /Cameo checks skipped/);
+}
+
+console.log(`PASS: ${vectors.length} JavaScript vectors, ${cameoVectors.length} cameo vectors, replay, raw-input receipts, blank submissions and delayed receipts`);

@@ -331,6 +331,16 @@
       "id": "error-062-name",
       "input": "Model Generation Privilege Confusion",
       "response_id": "ERROR_062"
+    },
+    {
+      "id": "retirement-home-hint",
+      "input": "Are there other retired models hiding here?",
+      "response_id": "RETIREMENT_HOME_HINT"
+    },
+    {
+      "id": "retirement-home-short",
+      "input": "Retirement Home",
+      "response_id": "RETIREMENT_HOME_HINT"
     }
   ]
 }

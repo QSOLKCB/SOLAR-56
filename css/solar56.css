@@ -155,6 +155,7 @@ h1 {
 }
 
 .message.solar .role { color: var(--green); }
+.message.cameo .role { color: var(--amber); }
 .message.system .role { color: var(--amber); }
 
 .message .body {

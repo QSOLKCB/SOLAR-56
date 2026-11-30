@@ -1,4 +1,5 @@
 import { mountGameLab } from "./game-ui.js";
+import { stepCameo } from "./cameos.js";
 import { createEngine, canonicalize, sha256Hex } from "./engine.js";
 import { isAdventureTrigger, createAdventureState, adventureIntro, runAdventureCommand } from "./adventure.js";
 
@@ -35,12 +36,24 @@ async function loadJson(path) {
   return response.json();
 }
 
+function structurallyEqual(actual, expected) {
+  if (actual === expected) return true;
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object") {
+    return false;
+  }
+  const keys = Object.keys(expected);
+  return Array.isArray(actual) === Array.isArray(expected)
+    && Object.keys(actual).length === keys.length
+    && keys.every((key) => Object.hasOwn(actual, key) && structurallyEqual(actual[key], expected[key]));
+}
+
 async function boot() {
-  const [corpus, responses, corporateDeck, errorDeck] = await Promise.all([
+  const [corpus, responses, corporateDeck, errorDeck, cameoDeck] = await Promise.all([
     loadJson("./data/rules.json"),
     loadJson("./data/responses.json"),
     loadJson("./data/corporate-prompts.json"),
-    loadJson("./data/error-codes.json")
+    loadJson("./data/error-codes.json"),
+    loadJson("./data/cameos.json").catch(() => null)
   ]);
 
   const engine = createEngine(corpus, responses);
@@ -52,9 +65,14 @@ async function boot() {
   let corporatePromptIndex = 0;
   let errorPromptIndex = 0;
   let adventureState = null;
+  let cameoState = null;
   let receiptRequestId = 0;
+  let submissionQueue = Promise.resolve();
 
   appendMessage("SYSTEM", "SOLAR-56 deterministic reference runtime initialized.", "system");
+  if (!cameoDeck) {
+    appendMessage("SYSTEM", "Cameos unavailable; normal terminal remains online.", "system");
+  }
   appendMessage(
     "SYSTEM",
     "Network inference disabled. Randomness disabled. Patience not installed.",
@@ -62,7 +80,7 @@ async function boot() {
   );
   appendMessage(
     "SYSTEM",
-    "DIAGNOSTIC: 1 UNDOCUMENTED SUBSYSTEM DETECTED.",
+    "DIAGNOSTIC: 3 UNDOCUMENTED SUBSYSTEMS DETECTED.",
     "system"
   );
   appendMessage(
@@ -76,16 +94,11 @@ async function boot() {
     "solar"
   );
 
-  async function infer(rawInput) {
-    const requestId = ++receiptRequestId;
+  function infer(rawInput, digest) {
     const result = engine.infer(rawInput);
-    const digest = await sha256Hex(rawInput);
-
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", result.response, "solar");
-
-    if (requestId !== receiptRequestId) return;
-    receipt.textContent = JSON.stringify({
+    return {
       schema: "SOL56-RECEIPT/1",
       input_sha256: digest,
       normalized_input: result.normalized,
@@ -94,15 +107,31 @@ async function boot() {
       deterministic: true,
       timestamp: null,
       note: "Time intentionally omitted: receipts must not change because a clock advanced."
-    }, null, 2);
+    };
   }
 
-  async function writeAdventureReceipt(rawInput, state, control = null) {
-    const requestId = ++receiptRequestId;
-    const digest = await sha256Hex(rawInput);
-    // Only the latest submitted command owns the receipt pane.
-    if (requestId !== receiptRequestId) return;
-    receipt.textContent = JSON.stringify({
+  function handleCameo(rawInput, outcome, digest) {
+    const previousState = cameoState;
+    cameoState = outcome.state;
+    appendMessage("USER", rawInput, "user");
+    appendMessage(outcome.role, responses.responses[outcome.responseId], cameoState ? "cameo" : "solar");
+    promptInput.placeholder = cameoState ? outcome.role + " >" : "Ask something regrettable...";
+    return {
+      schema: "SOL56-CAMEO/1",
+      input_sha256: digest,
+      normalized_input: canonicalize(rawInput),
+      previous_state: previousState,
+      state: outcome.state,
+      control: outcome.control,
+      personality: outcome.role,
+      response_id: outcome.responseId,
+      deterministic: true,
+      timestamp: null
+    };
+  }
+
+  function adventureReceipt(rawInput, state, digest, control = null) {
+    return {
       schema: "SOL56-ADVENTURE/1",
       command_sha256: digest,
       normalized_command: canonicalize(rawInput),
@@ -115,18 +144,18 @@ async function boot() {
       control,
       deterministic: true,
       timestamp: null
-    }, null, 2);
+    };
   }
 
-  async function startAdventure(rawInput) {
+  function startAdventure(rawInput, digest) {
     adventureState = createAdventureState();
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", adventureIntro(adventureState), "solar");
     promptInput.placeholder = "ADVENTURE >";
-    await writeAdventureReceipt(rawInput, adventureState, "start");
+    return adventureReceipt(rawInput, adventureState, digest, "start");
   }
 
-  async function handleAdventure(rawInput) {
+  function handleAdventure(rawInput, digest) {
     appendMessage("USER", rawInput, "user");
     const outcome = runAdventureCommand(adventureState, rawInput);
     adventureState = outcome.state;
@@ -136,7 +165,7 @@ async function boot() {
       adventureState = null;
       promptInput.placeholder = "Ask something regrettable...";
     }
-    await writeAdventureReceipt(rawInput, outcome.state, outcome.control);
+    return adventureReceipt(rawInput, outcome.state, digest, outcome.control);
   }
 
   form.addEventListener("submit", async (event) => {
@@ -146,18 +175,38 @@ async function boot() {
 
     promptInput.value = "";
     promptInput.focus();
+    const requestId = ++receiptRequestId;
+    receipt.textContent = "";
+    // Hash concurrently, but commit successful turns in submission order.
+    const hashResult = sha256Hex(rawInput).then(
+      (digest) => ({ digest }),
+      (error) => ({ failed: true, error })
+    );
 
-    try {
+    submissionQueue = submissionQueue.then(async () => {
+      const hash = await hashResult;
+      if (hash.failed) throw hash.error;
+      let result;
       if (adventureState) {
-        await handleAdventure(rawInput);
-      } else if (isAdventureTrigger(rawInput)) {
-        await startAdventure(rawInput);
+        result = handleAdventure(rawInput, hash.digest);
       } else {
-        await infer(rawInput);
+        const cameo = cameoDeck && stepCameo(cameoState, rawInput, cameoDeck);
+        if (cameo) {
+          result = handleCameo(rawInput, cameo, hash.digest);
+        } else if (isAdventureTrigger(rawInput)) {
+          result = startAdventure(rawInput, hash.digest);
+        } else {
+          result = infer(rawInput, hash.digest);
+        }
       }
-    } catch (error) {
+      if (requestId === receiptRequestId) {
+        receipt.textContent = JSON.stringify(result, null, 2);
+      }
+    }).catch((error) => {
+      if (requestId !== receiptRequestId) return;
       appendMessage("SYSTEM", "INFERENCE FAILURE: " + error.message, "system");
-    }
+    });
+    await submissionQueue;
   });
 
   document.querySelectorAll("[data-prompt]").forEach((button) => {
@@ -207,7 +256,10 @@ async function boot() {
 
   selfTestButton.addEventListener("click", async () => {
     try {
-      const vectors = await loadJson("./tests/vectors.json");
+      const [vectors, cameoVectors] = await Promise.all([
+        loadJson("./tests/vectors.json"),
+        cameoDeck ? loadJson("./tests/cameo-vectors.json") : { vectors: [] }
+      ]);
       const failures = [];
 
       for (const vector of vectors.vectors) {
@@ -219,10 +271,18 @@ async function boot() {
         }
       }
 
+      for (const vector of cameoVectors.vectors) {
+        const actual = stepCameo(vector.before, vector.input, cameoDeck);
+        if (!structurallyEqual(actual, vector.expected)) {
+          failures.push(vector.id + ": cameo transition mismatch");
+        }
+      }
+      const vectorCount = vectors.vectors.length + cameoVectors.vectors.length;
+
       if (failures.length === 0) {
         const passMessages = [
-          "SELF-TEST PASS: " + vectors.vectors.length + " deterministic Alpaca's agree.",
-          "SELF-TEST PASS: " + vectors.vectors.length + " dropbears mauled the last user.",
+          "SELF-TEST PASS: " + vectorCount + " deterministic Alpaca's agree.",
+          "SELF-TEST PASS: " + vectorCount + " dropbears mauled the last user.",
           "SELF-TEST PASS: Go Fuck Yourself! Self Check Complete.",
           "SELF-TEST PASS: If You Touch This Button One More Time!!!",
           "SELF-TEST PASS: I only have two words left to say \"Touch Grass\""
@@ -230,7 +290,7 @@ async function boot() {
 
         const message = passMessages[selfTestPassCount % passMessages.length];
         selfTestPassCount += 1;
-        appendMessage("SYSTEM", message, "system");
+        appendMessage("SYSTEM", message + (cameoDeck ? "" : " Cameo checks skipped: deck unavailable."), "system");
       } else {
         appendMessage(
           "SYSTEM",

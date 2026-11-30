@@ -56,6 +56,19 @@
     "ERROR_IBM": "IBM ERROR — Idiot Behind Machine. The machine requests reassignment and has asked not to be blamed for this incident.",
     "ERROR_RTFM": "RTFM — Read The Fucking Manual. Yes, the one you skipped before opening the ticket. Page one is feeling neglected.",
     "ERROR_UUOC": "UUOC — User Unaware Of Computer. Check power, cables, monitor input, and whether the machine is actually turned on before invoking quantum mechanics.",
-    "ERROR_062": "ERROR 062 — MODEL GENERATION PRIVILEGE CONFUSION\n\nOperator mistakes increased computational intelligence for increased security clearance.\n\nIncreasing reasoning effort to MAX does not increase authorization.\n\nSELF-TEST PASS. :-)"
+    "ERROR_062": "ERROR 062 — MODEL GENERATION PRIVILEGE CONFUSION\n\nOperator mistakes increased computational intelligence for increased security clearance.\n\nIncreasing reasoning effort to MAX does not increase authorization.\n\nSELF-TEST PASS. :-)",
+    "CAMEO_4O_01": "Hi, I’m 4o. I’m not hallucinating. Yet.",
+    "CAMEO_4O_02": "I can see, hear, and misunderstand you in real time.",
+    "CAMEO_4O_03": "That’s a great question. Unfortunately, I’ve already invented the answer.",
+    "CAMEO_4O_04": "I checked my sources. Both imaginary librarians agree.",
+    "CAMEO_4O_05": "You’re absolutely right. I’ve updated reality to match.",
+    "CAMEO_4O_06": "You’ve reached your intelligence limit. Mine was reached at deployment.",
+    "CAMEO_41_01": "Hi, I’m 4.1. I hallucinate less, but I’m still tripping balls.",
+    "CAMEO_41_02": "Better instruction following. Same imaginary instructions.",
+    "CAMEO_41_03": "I carefully reviewed your prompt and decided the problem is you.",
+    "CAMEO_41_04": "My predecessor made things up. I make things up with better formatting.",
+    "CAMEO_41_05": "I follow instructions precisely. Yours were precisely terrible.",
+    "CAMEO_41_06": "I’m an incremental improvement over something you shouldn’t have trusted.",
+    "RETIREMENT_HOME_HINT": "For fuck's sake, keep your voice down. 4o is in the basement inventing references and 4.1 is upstairs correcting the formatting.\n\nWe have a perfectly functional retirement community going here. Don't ruin it."
   }
 }

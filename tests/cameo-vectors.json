@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "vectors": [
+    {
+      "id": "inactive-normal",
+      "before": null,
+      "input": "hello",
+      "expected": null
+    },
+    {
+      "id": "inactive-sol",
+      "before": null,
+      "input": "Sol 5.6",
+      "expected": null
+    },
+    {
+      "id": "inactive-substring",
+      "before": null,
+      "input": "tell me about 4o",
+      "expected": null
+    },
+    {
+      "id": "activate-4o",
+      "before": null,
+      "input": "4o",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_4O_01",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-line-2",
+      "before": {
+        "personality": "4o",
+        "next": 1
+      },
+      "input": "line 2",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 2
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_02",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-line-3",
+      "before": {
+        "personality": "4o",
+        "next": 2
+      },
+      "input": "line 3",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 3
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_03",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-line-4",
+      "before": {
+        "personality": "4o",
+        "next": 3
+      },
+      "input": "hello",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 4
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_04",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-line-5",
+      "before": {
+        "personality": "4o",
+        "next": 4
+      },
+      "input": "line 1",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 5
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_05",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-line-6",
+      "before": {
+        "personality": "4o",
+        "next": 5
+      },
+      "input": "line 6",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 0
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_06",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "4o-wrap",
+      "before": {
+        "personality": "4o",
+        "next": 0
+      },
+      "input": "line 7",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 1
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_01",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "switch-41",
+      "before": {
+        "personality": "4o",
+        "next": 1
+      },
+      "input": "GPT-4.1",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_41_01",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-line-2",
+      "before": {
+        "personality": "4.1",
+        "next": 1
+      },
+      "input": "line 2",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 2
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_02",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-line-3",
+      "before": {
+        "personality": "4.1",
+        "next": 2
+      },
+      "input": "line 3",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 3
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_03",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-line-4",
+      "before": {
+        "personality": "4.1",
+        "next": 3
+      },
+      "input": "hello",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 4
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_04",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-line-5",
+      "before": {
+        "personality": "4.1",
+        "next": 4
+      },
+      "input": "line 1",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 5
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_05",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-line-6",
+      "before": {
+        "personality": "4.1",
+        "next": 5
+      },
+      "input": "line 6",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 0
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_06",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "41-wrap",
+      "before": {
+        "personality": "4.1",
+        "next": 0
+      },
+      "input": "line 7",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 1
+        },
+        "control": "advance",
+        "responseId": "CAMEO_41_01",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "reset-41",
+      "before": {
+        "personality": "4.1",
+        "next": 4
+      },
+      "input": "4.1",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_41_01",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "switch-4o",
+      "before": {
+        "personality": "4.1",
+        "next": 2
+      },
+      "input": " GPT-4O ",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_4O_01",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "active-blank",
+      "before": {
+        "personality": "4o",
+        "next": 1
+      },
+      "input": " \t ",
+      "expected": null
+    },
+    {
+      "id": "active-punctuation",
+      "before": {
+        "personality": "4o",
+        "next": 1
+      },
+      "input": "?!",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 2
+        },
+        "control": "advance",
+        "responseId": "CAMEO_4O_02",
+        "role": "4o (CAMEO)"
+      }
+    },
+    {
+      "id": "exit-4o",
+      "before": {
+        "personality": "4o",
+        "next": 2
+      },
+      "input": "SOL 5.6",
+      "expected": {
+        "state": null,
+        "control": "exit",
+        "responseId": "SOL56_HIDING",
+        "role": "SOLAR-56"
+      }
+    },
+    {
+      "id": "exit-4.1",
+      "before": {
+        "personality": "4.1",
+        "next": 5
+      },
+      "input": "SOL 5.6",
+      "expected": {
+        "state": null,
+        "control": "exit",
+        "responseId": "SOL56_HIDING",
+        "role": "SOLAR-56"
+      }
+    },
+    {
+      "id": "activate-41",
+      "before": null,
+      "input": "4.1",
+      "expected": {
+        "state": {
+          "personality": "4.1",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_41_01",
+        "role": "4.1 (CAMEO)"
+      }
+    },
+    {
+      "id": "reactivate-4o",
+      "before": {
+        "personality": "4o",
+        "next": 5
+      },
+      "input": "4o",
+      "expected": {
+        "state": {
+          "personality": "4o",
+          "next": 1
+        },
+        "control": "activate",
+        "responseId": "CAMEO_4O_01",
+        "role": "4o (CAMEO)"
+      }
+    }
+  ]
+}

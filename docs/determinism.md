@@ -43,6 +43,10 @@ The browser displays:
 
 The receipt intentionally contains no wall-clock time.
 
+Cameos use a separate `SOL56-CAMEO/1` receipt. Activation selects the first line; other prompts use FNV-1a of normalized input modulo the active personality's response count. Selection never depends on the dialogue index. The receipt records the prior and resulting state, response ID, role and control action.
+
+Submissions hash concurrently, then commit state and transcript rows in submission order after successful hashing. A new nonblank submission clears the old receipt, and only the newest submission may publish a digest-backed receipt. Failed hashing leaves dialogue state unchanged; superseded failures are silent. Normal inference and adventure schemas remain unchanged.
+
 ## Independent verification
 
 `tests/verify.py` independently implements canonicalization, ordered rule matching and fallback selection using only the Python standard library.
@@ -56,4 +60,4 @@ It validates:
 - published input/response vectors;
 - repeated-inference stability.
 
-The browser SELF-TEST executes the same published vectors against the JavaScript runtime.
+The browser SELF-TEST executes the published inference and cameo transition vectors against the JavaScript runtime without changing live dialogue state. The Python verifier independently evaluates the cameo vectors.
