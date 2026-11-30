@@ -419,3 +419,12 @@ footer {
   .connect-grid { grid-template-columns: repeat(7, 34px); }
   .connect-cell { width: 34px; height: 34px; }
 }
+
+/* DR. SOLAR: deliberately DOS-blue, with readable high-contrast dialogue. */
+.transcript.doctor-terminal { background: #000080; color: #fff; scrollbar-color: #aaaaff #000080; }
+.doctor-terminal .message .role { color: #c5d4ff; }
+.message.doctor { color: #fff; background: #000080; padding: 10px; }
+.message.doctor .role { color: #ffff55; }
+.terminal:has(.doctor-terminal) .terminal-bar,
+.terminal:has(.doctor-terminal) .prompt-form { background: #00005e; color: #fff; }
+.terminal:has(.doctor-terminal) .prompt-form input { background: #000080; color: #fff; border-color: #aaaaff; }

@@ -1,3 +1,5 @@
+import { isDoctorTrigger, stepDoctor } from "./doctor.js";
+import { createDoctorVoice } from "./formant.js";
 import { mountGameLab } from "./game-ui.js";
 import { stepCameo } from "./cameos.js";
 import { createEngine, canonicalize, sha256Hex } from "./engine.js";
@@ -66,6 +68,8 @@ async function boot() {
   let errorPromptIndex = 0;
   let adventureState = null;
   let cameoState = null;
+  let doctorState = null;
+  const doctorVoice = createDoctorVoice();
   let receiptRequestId = 0;
   let submissionQueue = Promise.resolve();
 
@@ -80,7 +84,7 @@ async function boot() {
   );
   appendMessage(
     "SYSTEM",
-    "DIAGNOSTIC: 3 UNDOCUMENTED SUBSYSTEMS DETECTED.",
+    "DIAGNOSTIC: 4 UNDOCUMENTED SUBSYSTEMS DETECTED.",
     "system"
   );
   appendMessage(
@@ -130,6 +134,28 @@ async function boot() {
     };
   }
 
+  function handleDoctor(rawInput, outcome, digest) {
+    const previousState = doctorState;
+    doctorState = outcome.state;
+    appendMessage("USER", rawInput, "user");
+    appendMessage("DR. SOLAR", outcome.text, "doctor");
+    transcript.className = doctorState ? "transcript doctor-terminal" : "transcript";
+    promptInput.placeholder = doctorState ? "DR. SOLAR > (MUTE / UNMUTE / QUIT)" : "Ask something regrettable...";
+    if (doctorState && !doctorState.muted) doctorVoice.play(outcome.phonemes);
+    else doctorVoice.stop();
+    return {
+      schema: "SOL56-DOCTOR/1",
+      input_sha256: digest,
+      normalized_input: canonicalize(rawInput),
+      previous_state: previousState,
+      state: doctorState,
+      control: outcome.control,
+      response_id: outcome.responseId,
+      deterministic: true,
+      timestamp: null
+    };
+  }
+
   function adventureReceipt(rawInput, state, digest, control = null) {
     return {
       schema: "SOL56-ADVENTURE/1",
@@ -173,6 +199,7 @@ async function boot() {
     const rawInput = promptInput.value;
     if (!rawInput.trim()) return;
 
+    if (doctorState || (!adventureState && !cameoState && isDoctorTrigger(rawInput))) doctorVoice.unlock();
     promptInput.value = "";
     promptInput.focus();
     const requestId = ++receiptRequestId;
@@ -189,6 +216,8 @@ async function boot() {
       let result;
       if (adventureState) {
         result = handleAdventure(rawInput, hash.digest);
+      } else if (doctorState || (!cameoState && isDoctorTrigger(rawInput))) {
+        result = handleDoctor(rawInput, stepDoctor(doctorState, rawInput), hash.digest);
       } else {
         const cameo = cameoDeck && stepCameo(cameoState, rawInput, cameoDeck);
         if (cameo) {
