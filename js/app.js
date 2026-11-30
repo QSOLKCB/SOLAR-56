@@ -36,13 +36,24 @@ async function loadJson(path) {
   return response.json();
 }
 
+function structurallyEqual(actual, expected) {
+  if (actual === expected) return true;
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object") {
+    return false;
+  }
+  const keys = Object.keys(expected);
+  return Array.isArray(actual) === Array.isArray(expected)
+    && Object.keys(actual).length === keys.length
+    && keys.every((key) => Object.hasOwn(actual, key) && structurallyEqual(actual[key], expected[key]));
+}
+
 async function boot() {
   const [corpus, responses, corporateDeck, errorDeck, cameoDeck] = await Promise.all([
     loadJson("./data/rules.json"),
     loadJson("./data/responses.json"),
     loadJson("./data/corporate-prompts.json"),
     loadJson("./data/error-codes.json"),
-    loadJson("./data/cameos.json")
+    loadJson("./data/cameos.json").catch(() => null)
   ]);
 
   const engine = createEngine(corpus, responses);
@@ -58,6 +69,9 @@ async function boot() {
   let receiptRequestId = 0;
 
   appendMessage("SYSTEM", "SOLAR-56 deterministic reference runtime initialized.", "system");
+  if (!cameoDeck) {
+    appendMessage("SYSTEM", "Cameos unavailable; normal terminal remains online.", "system");
+  }
   appendMessage(
     "SYSTEM",
     "Network inference disabled. Randomness disabled. Patience not installed.",
@@ -176,7 +190,7 @@ async function boot() {
       if (adventureState) {
         await handleAdventure(rawInput);
       } else {
-        const cameo = stepCameo(cameoState, rawInput, cameoDeck);
+        const cameo = cameoDeck && stepCameo(cameoState, rawInput, cameoDeck);
         if (cameo) {
           await handleCameo(rawInput, cameo);
         } else if (isAdventureTrigger(rawInput)) {
@@ -239,7 +253,7 @@ async function boot() {
     try {
       const [vectors, cameoVectors] = await Promise.all([
         loadJson("./tests/vectors.json"),
-        loadJson("./tests/cameo-vectors.json")
+        cameoDeck ? loadJson("./tests/cameo-vectors.json") : { vectors: [] }
       ]);
       const failures = [];
 
@@ -254,7 +268,7 @@ async function boot() {
 
       for (const vector of cameoVectors.vectors) {
         const actual = stepCameo(vector.before, vector.input, cameoDeck);
-        if (JSON.stringify(actual) !== JSON.stringify(vector.expected)) {
+        if (!structurallyEqual(actual, vector.expected)) {
           failures.push(vector.id + ": cameo transition mismatch");
         }
       }
@@ -271,7 +285,7 @@ async function boot() {
 
         const message = passMessages[selfTestPassCount % passMessages.length];
         selfTestPassCount += 1;
-        appendMessage("SYSTEM", message, "system");
+        appendMessage("SYSTEM", message + (cameoDeck ? "" : " Cameo checks skipped: deck unavailable."), "system");
       } else {
         appendMessage(
           "SYSTEM",

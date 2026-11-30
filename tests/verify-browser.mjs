@@ -49,20 +49,26 @@ class Element {
 }
 
 let onReady;
-const ready = new Promise((resolve) => { onReady = resolve; });
-const elements = new Map(
-  ["#transcript", "#prompt-form", "#prompt", "#receipt", "#self-test", "#total-asshole", "#errors"]
-    .map((selector) => [selector, new Element()])
-);
-globalThis.document = {
-  querySelector: (selector) => elements.get(selector),
-  querySelectorAll: () => [],
-  createElement: () => new Element()
-};
-Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
-globalThis.fetch = async (path) => ({ ok: true, json: () => loadJson(path) });
-await import("../js/app.js");
-await ready;
+let bootCount = 0;
+const fetchJson = async (path) => ({ ok: true, json: () => loadJson(path) });
+async function bootApp(fetchResponse = fetchJson) {
+  const ready = new Promise((resolve) => { onReady = resolve; });
+  const elements = new Map(
+    ["#transcript", "#prompt-form", "#prompt", "#receipt", "#self-test", "#total-asshole", "#errors"]
+      .map((selector) => [selector, new Element()])
+  );
+  globalThis.document = {
+    querySelector: (selector) => elements.get(selector),
+    querySelectorAll: () => [],
+    createElement: () => new Element()
+  };
+  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  globalThis.fetch = fetchResponse;
+  await import("../js/app.js?boot=" + bootCount++);
+  await ready;
+  return elements;
+}
+const elements = await bootApp();
 
 const bootText = elements.get("#transcript").children
   .map((row) => row.children[1].textContent)
@@ -266,5 +272,63 @@ for (const order of [[0, 1, 2, 3], [3, 2, 1, 0]]) {
 }
 await elements.get("#self-test").listeners.get("click")();
 assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST PASS/);
+
+function reverseKeys(value) {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(reverseKeys);
+  return Object.fromEntries(Object.entries(value).reverse().map(
+    ([key, item]) => [key, reverseKeys(item)]
+  ));
+}
+globalThis.fetch = async (path) => ({
+  ok: true,
+  json: async () => reverseKeys(await loadJson(path))
+});
+await elements.get("#self-test").listeners.get("click")();
+assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST PASS/,
+  "fixture key insertion order must not affect transition equality");
+
+for (const change of [
+  (value) => { value.responseId = "WRONG"; },
+  (value) => { value.state.next = 99; },
+  (value) => { value.state = null; },
+  (value) => { value.extra = true; }
+]) {
+  globalThis.fetch = async (path) => ({
+    ok: true,
+    json: async () => {
+      const fixture = await loadJson(path);
+      if (path.endsWith("cameo-vectors.json")) change(fixture.vectors[3].expected);
+      return fixture;
+    }
+  });
+  await elements.get("#self-test").listeners.get("click")();
+  assert.match(transcript.children.at(-1).children[1].textContent, /SELF-TEST FAIL/);
+}
+
+for (const failure of ["http", "network", "json"]) {
+  const fallback = await bootApp(async (path) => {
+    if (!path.endsWith("cameos.json")) return fetchJson(path);
+    if (failure === "http") return { ok: false, status: 404 };
+    if (failure === "network") throw new Error("Network unavailable");
+    return { ok: true, json: async () => { throw new SyntaxError("Invalid JSON"); } };
+  });
+  const fallbackSend = async (raw) => {
+    fallback.get("#prompt").value = raw;
+    await fallback.get("#prompt-form").listeners.get("submit")({ preventDefault() {} });
+    return JSON.parse(fallback.get("#receipt").textContent);
+  };
+  for (const raw of ["hello", "4o", "4.1"]) {
+    const result = await fallbackSend(raw);
+    assert.equal(result.schema, "SOL56-RECEIPT/1", failure);
+    assert.equal(result.response_id, engine.infer(raw).responseId, failure);
+  }
+  assert.equal((await fallbackSend("adventure")).schema, "SOL56-ADVENTURE/1", failure);
+  assert.equal((await fallbackSend("quit")).control, "quit", failure);
+  await fallback.get("#self-test").listeners.get("click")();
+  const message = fallback.get("#transcript").children.at(-1).children[1].textContent;
+  assert.match(message, /SELF-TEST PASS: 65/);
+  assert.match(message, /Cameo checks skipped/);
+}
 
 console.log(`PASS: ${vectors.length} JavaScript vectors, ${cameoVectors.length} cameo vectors, replay, raw-input receipts, blank submissions and delayed receipts`);
