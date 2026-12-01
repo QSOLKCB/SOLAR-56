@@ -12,6 +12,7 @@ assert.deepEqual(lexNatural("I’m fine"),["i","am","fine"]);
 assert.deepEqual(lexNatural("I don't like my cat"),["i","do","not","like","my","cat"]);
 assert.deepEqual(lexNatural("Youre fine"),["you","are","fine"]);
 assert.equal(lexNatural("x".repeat(1025)),null);
+assert.equal(lexNatural(" ".repeat(4097)),null);
 assert.equal(lexNatural("x ".repeat(65)),null);
 assert.equal(analyzeNatural("okey dokey"),null);
 assert.equal(analyzeNatural("I like catalogues"),null);
@@ -20,6 +21,8 @@ assert.equal(analyzeNatural("I like __proto__"),null);
 assert.equal(analyzeNatural("I like my cat").subject,"nl_cat");
 assert.equal(analyzeNatural("I don't like my cat").polarity,"negative");
 assert.equal(analyzeNatural("what about it","nl_cat").subject,"nl_cat");
+assert.equal(analyzeNatural("is it not working","nl_computer").polarity,"negative");
+assert.equal(analyzeNatural("is it not working","nl_computer").subject,"nl_computer");
 assert.equal(analyzeNatural("what about it").intent,"clarify");
 assert.equal(analyzeNatural("which one","__proto__").intent,"clarify");
 

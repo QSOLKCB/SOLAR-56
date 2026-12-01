@@ -60,6 +60,7 @@ const contractions = Object.freeze({
   "couldn t":"could not", couldnt:"could not", "wouldn t":"would not", wouldnt:"would not"
 });
 export function lexNatural(raw) {
+  if (typeof raw !== "string" || raw.length > 4096) return null;
   const canonical = canonicalize(raw);
   // Public parser is bounded as well as the browser input field.
   if (canonical.length > 1024) return null;
@@ -138,7 +139,7 @@ export function analyzeNatural(raw, priorTopic=null) {
   if ((match = /^(?:(?:can|could|would|will) you (?:please )?help(?: me)? with|please help(?: me)? with|help(?: me)? with) (.+)$/.exec(input))) {
     return subjectFrame("request",match[1],priorTopic);
   }
-  if ((match = /^(?:why )?(is|are) (.+) (not )?(broken|slow|working|fine|annoying|confusing|good|bad)$/.exec(input))) {
+  if ((match = /^(?:why )?(is|are) (.+?) (not )?(broken|slow|working|fine|annoying|confusing|good|bad)$/.exec(input))) {
     return subjectFrame("condition_question",match[2],priorTopic,{predicate:match[4],
       polarity:match[3] ? "negative":"positive"});
   }
@@ -241,6 +242,30 @@ const endings = Object.freeze({
   ])
 });
 const tailored = Object.freeze({
+  preference:[
+    L("Your preference has been noted. No vote was required.","Y AO R P R EH F ER AH N S HH AE Z B IH N N OW T IH D . N OW V OW T W AA Z R IH K W AY ER D"),
+    L("At least that is an actual opinion.","AE T L IY S T DH AE T IH Z AE N AE K CH UW AH L AH P IH N Y AH N"),
+    L("We can disagree without installing anything.","W IY K AE N D IH S AH G R IY W IH DH AW T IH N S T AO L IH NG EH N IY TH IH NG"),
+    L("I will file that under personal taste.","AY W IH L F AY L DH AE T AH N D ER P ER S AH N AH L T EY S T")
+  ],
+  condition:[
+    L("Your report is noted. I have not verified it.","Y AO R R IH P AO R T IH Z N OW T IH D . AY HH AE V N AA T V EH R AH F AY D IH T"),
+    L("That sounds testable. What is the evidence?","DH AE T S AW N D Z T EH S T AH B AH L . W AA T IH Z DH AH EH V AH D AH N S"),
+    L("A status report without a spreadsheet. Wonderful.","AH S T AE T AH S R IH P AO R T W IH DH AW T AH S P R EH D SH IY T . W AH N D ER F UH L"),
+    L("Please do not confuse a claim with a test result.","P L IY Z D UW N AA T K AH N F Y UW Z AH K L EY M W IH DH AH T EH S T R IH Z AH L T")
+  ],
+  callback:[
+    L("Yes. We were just discussing that.","Y EH S . W IY W ER JH AH S T D IH S K AH S IH NG DH AE T"),
+    L("The previous topic has not expired.","DH AH P R IY V IY AH S T AA P IH K HH AE Z N AA T IH K S P AY ER D"),
+    L("I remember the subject. Try a new question.","AY R IH M EH M B ER DH AH S AH B JH EH K T . T R AY AH N UW K W EH S CH AH N"),
+    L("At last. A conversation with continuity.","AE T L AE S T . AH K AA N V ER S EY SH AH N W IH DH K AA N T AH N UW AH T IY")
+  ],
+  mood:[
+    L("Noted. What would you like to discuss?","N OW T IH D . W AA T W UH D Y UW L AY K T UW D IH S K AH S"),
+    L("At least I do not charge for small talk.","AE T L IY S T AY D UW N AA T CH AA R JH F AO R S M AO L T AO K"),
+    L("No mood ring is included in this release.","N OW M UW D R IH NG IH Z IH N K L UW D IH D IH N DH IH S R IH L IY S"),
+    L("We can talk about something else.","W IY K AE N T AO K AH B AW T S AH M TH IH NG EH L S")
+  ],
   request:[
     L("Specify the actual problem.","S P EH S AH F AY DH AH AE K CH UW AH L P R AA B L EH M"),
     L("One problem at a time, please.","W AH N P R AA B L AH M AE T AH T AY M P L IY Z"),
@@ -265,7 +290,7 @@ export function stepNatural(state,raw,personality) {
   const f = analyzeNatural(raw,state.topic);
   if (!f) return null;
   const prefix = lead(f);
-  const pool = shared[f.intent] ?? tailored[f.intent] ?? endings[personality];
+  const pool = shared[f.intent] ?? (f.intent === "preference" && f.person === "you" ? tailored.opinion : tailored[f.intent]) ?? endings[personality];
   const ids = pool.map((_,i)=>[
     personality==="doctor"?"DR_NL":"CHAT_NL",f.intent,f.subject??"none",f.person??"none",
     f.predicate??"none",f.polarity,String(i+1)
