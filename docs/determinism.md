@@ -15,7 +15,7 @@ Input is transformed by the following ordered operations:
 
 The resulting string is the normalized input.
 
-## Selection
+## Stateless reference selection
 
 Rules are ordered. Each rule can define:
 
@@ -32,7 +32,7 @@ There is no random number generator.
 
 ## Receipts
 
-The browser displays:
+The historical stateless browser receipt (`SOL56-RECEIPT/1`) displays:
 
 - receipt schema;
 - SHA-256 of the raw input;
@@ -41,11 +41,22 @@ The browser displays:
 - selected response ID;
 - deterministic flag.
 
-The receipt intentionally contains no wall-clock time.
+The receipt intentionally contains no wall-clock time. Its legacy digest field
+may contain a prefixed FNV-1a fallback if Web Crypto is unavailable.
+
+The stateful conversational overlay does not alter the stateless classifier.
+`SOL56-CONVERSATION/1` records raw-input digest algorithm/value, normalized input,
+prior and next state, control (reply/reset), topic, base rule provenance
+(`base_rule_id`), actual response ID, deterministic flag and null timestamp.
+There is no `rule_id` field in this schema. See [the complete contract](CONVERSATION.md).
+`SOL56-DOCTOR/2` records prior and next Doctor state and control; see [DR. SOLAR](DR_SOLAR.md).
+Both stateful selectors require identical input, dialogue corpus and prior state
+for identical output and next state. Different prior states can intentionally
+produce different reply IDs.
 
 Cameos use a separate `SOL56-CAMEO/1` receipt. Activation selects the first line; other prompts use FNV-1a of normalized input modulo the active personality's response count. Selection never depends on the dialogue index. The receipt records the prior and resulting state, response ID, role and control action.
 
-Submissions hash concurrently, then commit state and transcript rows in submission order after successful hashing. A new nonblank submission clears the old receipt, and only the newest submission may publish a digest-backed receipt. Failed hashing leaves dialogue state unchanged; superseded failures are silent. Normal inference and adventure schemas remain unchanged.
+Submissions hash concurrently, then commit state and transcript rows in submission order after successful hashing. A new nonblank submission clears the old receipt, and only the newest submission may publish a digest-backed receipt. Failed hashing leaves dialogue state unchanged; superseded failures are silent. Unchanged stateless routes and adventure schemas remain unchanged; ordinary-terminal SOL 5.6 now records the reset in the conversation schema.
 
 ## Independent verification
 

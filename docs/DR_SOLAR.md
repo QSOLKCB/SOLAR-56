@@ -12,7 +12,7 @@ network request, or random source. Voice intelligibility is intentionally retro 
 approximate. PCM is deterministic; device resampling/playback is not part of the receipt.
 Audio is best effort and only unlocked on a user submission. Text remains authoritative.
 
-`SOL56-DOCTOR/2` receipts record raw input digest, normalized input, prior and next mute
+`SOL56-DOCTOR/2` receipts record raw input digest, normalized input, prior and next topic, recent reply IDs and mute
 state, control and response ID. Existing inference, cameo and adventure schemas remain
 unchanged. Repeated inputs with identical state give identical output. No clocks.
 
@@ -28,3 +28,8 @@ selection hashes canonical input, skips recent IDs when possible, and otherwise
 chooses the least recently used candidate in the topic pool. Single-line fixed
 topics may repeat. All new dialogue is voiced with authored phonemes; JH and ZH
 extend the original synthesizer inventory. No raw user text is retained in state.
+
+Callers of the exported `stepDoctor` may supply a legacy v0.8 active state
+`{muted: boolean}`. It is migrated to a fresh topic/recent history preserving
+mute, without mutating the supplied snapshot. This applies to replies and
+controls; an explicit activation still starts a new unmuted session.

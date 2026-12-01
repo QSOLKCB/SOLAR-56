@@ -4,7 +4,9 @@
 
 SOLAR-56 is a deterministic static browser application.
 
-The stateless reference classifier must retain identical rule and response IDs for identical input and corpus. Stateful dialogue must produce identical response IDs and next state given identical input, corpus and explicit prior state. Neither contract may depend on a clock or RNG.
+- Stateless reference classifier (`js/engine.js`, Python verifier, COBOL parity): identical canonical input and corpus must produce identical rule and response IDs, regardless of dialogue history.
+- Stateful dialogue (`stepConversation`, `stepDoctor`): identical canonical input, dialogue corpus **and explicit prior state** must produce identical response IDs and next state. Different prior topics or recent reply histories may intentionally select different IDs for the same prompt. This is deterministic state transition, not random selection.
+- Receipt schemas must record all state-changing controls, including reset. Hidden mode ownership is preserved. Neither contract may depend on a clock or RNG.
 
 ## Engineering constraints
 

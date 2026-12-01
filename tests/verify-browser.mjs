@@ -130,12 +130,20 @@ for (const raw of ["  hello  ", "\the\u1ab0llo\n", " re😀act ", "Sol 5.6", "Er
     assert.equal(actual.schema, "SOL56-CONVERSATION/1");
     assert.match(actual.response_id, /^CHAT_FALLBACK_/);
     assert.equal(actual.topic, "fallback");
+  } else if (result.normalized === "sol 5 6") {
+    assert.equal(actual.schema, "SOL56-CONVERSATION/1");
+    assert.equal(actual.control, "reset");
+    assert.equal(actual.base_rule_id, result.ruleId);
+    assert.equal(actual.response_id, result.responseId);
+    assert.equal(actual.topic, null);
+    assert.equal(actual.previous_state.topic, "fallback");
+    assert.deepEqual(actual.state, {topic:null,recent:[]});
   } else {
     assert.equal(actual.rule_id, result.ruleId);
     assert.equal(actual.response_id, result.responseId);
   }
   assert.equal(transcript.children.at(-2).children[1].textContent, raw);
-  if (actual.schema === "SOL56-CONVERSATION/1") {
+  if (actual.schema === "SOL56-CONVERSATION/1" && actual.control === "reply") {
     assert.notEqual(transcript.children.at(-1).children[1].textContent, result.response);
   } else {
     assert.equal(transcript.children.at(-1).children[1].textContent, result.response);
@@ -291,6 +299,33 @@ assert.equal(hip1.schema, "SOL56-CONVERSATION/1");
 assert.equal(hip1.topic, "chant");
 assert.notEqual(hip1.response_id, hip2.response_id);
 assert.deepEqual(hip2.previous_state, hip1.state);
+assert.equal(hip2.control, "reply");
+assert.equal(hip2.base_rule_id, engine.infer("hip").ruleId);
+assert(!Object.hasOwn(hip2,"rule_id"));
+const resetChat = await send("  SOL 5.6! ");
+assert.equal(resetChat.schema, "SOL56-CONVERSATION/1");
+assert.equal(resetChat.control, "reset");
+assert.deepEqual(resetChat.previous_state, hip2.state);
+assert.deepEqual(resetChat.state, {topic:null,recent:[]});
+assert.equal(resetChat.response_id, "SOL56_HIDING");
+assert.equal(resetChat.input_sha256, createHash("sha256").update("  SOL 5.6! ").digest("hex"));
+const afterReset = await send("hip");
+assert.deepEqual(afterReset.previous_state, resetChat.state);
+assert.equal(afterReset.response_id, hip1.response_id);
+// A rejected reset hash must not clear state.
+Object.defineProperty(globalThis, "crypto", {
+  configurable:true, value:{subtle:{digest:async()=>{throw Error("Reset digest unavailable");}}}
+});
+try {
+  prompt.value = "SOL 5.6";
+  await submit();
+  assert.equal(receipt.textContent,"");
+} finally {
+  Object.defineProperty(globalThis, "crypto", {value:webcrypto,configurable:true});
+}
+const afterFailedReset = await send("hip");
+assert.deepEqual(afterFailedReset.previous_state,afterReset.state);
+assert.notEqual(afterFailedReset.response_id,afterReset.response_id);
 const quota = await send("Claude Code");
 assert.equal(quota.topic, "claude_code");
 assert.equal(transcript.children.at(-1).children[1].textContent, "Sorry, you're out of usage.");

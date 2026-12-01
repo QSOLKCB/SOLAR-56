@@ -5,8 +5,12 @@ browser dispatch layer adds SOL56-CONVERSATION/1 for ordinary unmatched prompts,
 plus precise overrides for hi/hey, "what are you inferring", and Claude Code.
 Claude Code emits a fictional usage warning; no external account is queried.
 Other matched legacy rules, game/adventure/cameo ownership and unavailable-cameo
-fallbacks are unchanged. SOL 5.6 in the ordinary terminal resets chat state.
-Conversation state remains in memory across hidden mode visits, never persisted.
+fallbacks are unchanged. SOL 5.6 in the ordinary terminal resets chat state and
+emits a `SOL56-CONVERSATION/1` receipt with `control: "reset"`, the previous state,
+a fresh next state, null topic and the original SOL56_HIDING response. If a cameo
+or Doctor owns that input, it is their exit control instead and ordinary chat
+state is unchanged. Conversation state remains in memory across hidden mode
+visits, never persisted.
 
 Both personalities use topic and last three reply IDs, not unbounded counters or
 input history. Selection begins at FNV-1a(canonical input) modulo pool size and
@@ -25,3 +29,22 @@ reference classifier, not the conversation overlay.
 
 Tests replay representative owner inputs, verify topic routing and repeat
 behavior, and exercise speech coverage and the actual submit handler.
+
+## Receipt contract
+
+`SOL56-CONVERSATION/1` fields:
+
+- `schema`: schema identifier.
+- `input_digest_algorithm`, `input_digest`, `input_sha256`: raw-input digest
+  algorithm and hex value; the SHA-256 field is null for FNV-1a fallback.
+- `normalized_input`: canonical input.
+- `previous_state`, `state`: explicit prior and resulting topic/recent-ID snapshots.
+- `control`: reply or reset.
+- `topic`: selected dialogue topic, null on reset.
+- `base_rule_id`: provenance of the stateless reference rule (not the selector of the conversational reply).
+- `response_id`: actual displayed reply ID.
+- `deterministic`: true; `timestamp`: null.
+
+Unlike `SOL56-RECEIPT/1`, this schema has no `rule_id` field: the conversational
+selector is a state transition, not a legacy rule. Replay uses canonical input,
+corpus and prior state; varying prior state may intentionally vary the reply ID.

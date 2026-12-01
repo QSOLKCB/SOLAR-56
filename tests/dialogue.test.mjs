@@ -57,7 +57,35 @@ assert.equal(chat(freshDialogue(),"nice frameworkish").topic,"fallback");
 assert.equal(chat(freshDialogue(),"React"),null);
 assert.equal(chat(freshDialogue(),"RTFM"),null);
 assert.equal(chat(freshDialogue(),"Hello"),null);
-assert.equal(chat(freshDialogue(),"SOL 5.6"),null);
+const previousChat = chat(freshDialogue(),"hip").state;
+const reset = chat(previousChat,"SOL 5.6");
+assert.equal(reset.control,"reset");
+assert.deepEqual(reset.state,freshDialogue());
+assert.equal(reset.topic,null);
+assert.equal(reset.responseId,"SOL56_HIDING");
+assert.equal(reset.text,engine.infer("SOL 5.6").response);
+assert.deepEqual(chat(reset.state,"hip"),chat(freshDialogue(),"hip"));
+assert.deepEqual(chat(previousChat,"SOL 5.6"),reset);
+assert.notDeepEqual(previousChat,reset.state);
+assert.equal(chat(freshDialogue(),"hip").control,"reply");
+// Same full input/state/corpus is invariant; distinct state can intentionally rotate.
+const chatInitial = freshDialogue();
+const firstHip = chat(chatInitial,"hip");
+assert.deepEqual(chat(chatInitial,"hip"),firstHip);
+assert.notEqual(chat(firstHip.state,"hip").responseId,firstHip.responseId);
+const docInitial = stepDoctor(null,"dr solar").state;
+const firstCheese = stepDoctor(docInitial,"cheese");
+assert.deepEqual(stepDoctor(docInitial,"cheese"),firstCheese);
+assert.notEqual(stepDoctor(firstCheese.state,"cheese").responseId,firstCheese.responseId);
+for (const muted of [false,true]) {
+  const legacy = Object.freeze({muted});
+  const migrated = Object.freeze({...freshDialogue(),muted});
+  for (const input of ["cheese","really","mute","unmute","quit","dr solar"]) {
+    assert.deepEqual(stepDoctor(legacy,input),stepDoctor(migrated,input),input);
+  }
+  assert.deepEqual(legacy,{muted});
+  assert.equal(stepDoctor(legacy," "),null);
+}
 assert.equal(chat(freshDialogue(),"4o"),null);
 assert.equal(chat(freshDialogue()," "),null);
 for(const {phonemes} of doctorLines()) {

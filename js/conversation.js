@@ -126,8 +126,14 @@ const patterns = [
 export function stepConversation(state, raw, base) {
   const input = canonicalize(raw);
   if (!raw.trim()) return null;
-  // Preserve mode controls and the unavailable-cameo fallback exactly.
-  if (["4o","4 1","sol 5 6"].includes(input)) return null;
+  // The ordinary-terminal reset is an explicit replayable transition.
+  // Active Doctor/cameo/adventure dispatch remains the caller's responsibility.
+  if (input === "sol 5 6") {
+    return Object.freeze({state: freshDialogue(), topic: null,
+      responseId: base.responseId, text: base.response, warning: false, control: "reset"});
+  }
+  // Preserve the unavailable-cameo fallback exactly.
+  if (["4o","4 1"].includes(input)) return null;
   let topic = null;
   if (anyPhrase(input, ["claude code"])) topic = "claude_code";
   else if (input === "what are you inferring") topic = "inference";
@@ -144,6 +150,6 @@ export function stepConversation(state, raw, base) {
   const ids = pool.map((_, i) => "CHAT_" + topic.toUpperCase() + "_" + (i+1));
   const picked = pickDialogue(state, topic, input, ids);
   return Object.freeze({state: picked.state, topic, responseId: picked.id,
-    text: pool[ids.indexOf(picked.id)], warning: topic === "claude_code"});
+    text: pool[ids.indexOf(picked.id)], warning: topic === "claude_code", control: "reply"});
 }
 export { freshDialogue };

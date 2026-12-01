@@ -103,6 +103,12 @@ const routes = [
 export function stepDoctor(state, raw) {
   if (!raw.trim()) return null;
   const input = canonicalize(raw);
+  // v0.8 active states contained only muted. Migrate without mutating
+  // the caller's snapshot; preserve the mute setting on every transition.
+  if (state && typeof state.muted === "boolean" &&
+      !Object.hasOwn(state, "topic") && !Object.hasOwn(state, "recent")) {
+    state = Object.freeze({...freshDialogue(), muted: state.muted});
+  }
   let id, control = "reply", next = state;
   if (isDoctorTrigger(raw)) {
     id = "intro"; control = "activate"; next = {...freshDialogue(), muted:false};

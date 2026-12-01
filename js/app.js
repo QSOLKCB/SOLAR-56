@@ -115,13 +115,14 @@ async function boot() {
         normalized_input: result.normalized,
         previous_state: previousState,
         state: conversationState,
+        control: conversational.control,
         topic: conversational.topic,
+        base_rule_id: result.ruleId,
         response_id: conversational.responseId,
         deterministic: true,
         timestamp: null
       };
     }
-    if (result.normalized === "sol 5 6") conversationState = freshDialogue();
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", result.response, "solar");
     return {
