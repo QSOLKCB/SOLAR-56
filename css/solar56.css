@@ -428,3 +428,6 @@ footer {
 .terminal:has(.doctor-terminal) .terminal-bar,
 .terminal:has(.doctor-terminal) .prompt-form { background: #00005e; color: #fff; }
 .terminal:has(.doctor-terminal) .prompt-form input { background: #000080; color: #fff; border-color: #aaaaff; }
+
+.message.usage-warning { border: 1px solid var(--amber); padding: 10px; }
+.message.usage-warning .role, .message.usage-warning .body { color: var(--amber); }

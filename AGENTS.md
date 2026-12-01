@@ -4,7 +4,7 @@
 
 SOLAR-56 is a deterministic static browser application.
 
-A change is unacceptable if it makes identical input and corpus state produce different rule or response IDs.
+The stateless reference classifier must retain identical rule and response IDs for identical input and corpus. Stateful dialogue must produce identical response IDs and next state given identical input, corpus and explicit prior state. Neither contract may depend on a clock or RNG.
 
 ## Engineering constraints
 

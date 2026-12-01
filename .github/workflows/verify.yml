@@ -28,6 +28,9 @@ jobs:
       - name: Verify JavaScript runtime and submission receipts
         run: node tests/verify-browser.mjs
 
+      - name: Verify conversational replay and owner dialogue regressions
+        run: node tests/dialogue.test.mjs
+
       - name: Verify Wasm stdout comparator
         run: node tests/wasm-output.test.mjs
 

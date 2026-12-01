@@ -126,10 +126,20 @@ for (const raw of ["  hello  ", "\the\u1ab0llo\n", " re😀act ", "Sol 5.6", "Er
     "input_sha256 must hash the raw field value"
   );
   assert.equal(actual.normalized_input, result.normalized);
-  assert.equal(actual.rule_id, result.ruleId);
-  assert.equal(actual.response_id, result.responseId);
+  if (result.ruleId === "SOL56-RULE-FALLBACK-FNV1A32") {
+    assert.equal(actual.schema, "SOL56-CONVERSATION/1");
+    assert.match(actual.response_id, /^CHAT_FALLBACK_/);
+    assert.equal(actual.topic, "fallback");
+  } else {
+    assert.equal(actual.rule_id, result.ruleId);
+    assert.equal(actual.response_id, result.responseId);
+  }
   assert.equal(transcript.children.at(-2).children[1].textContent, raw);
-  assert.equal(transcript.children.at(-1).children[1].textContent, result.response);
+  if (actual.schema === "SOL56-CONVERSATION/1") {
+    assert.notEqual(transcript.children.at(-1).children[1].textContent, result.response);
+  } else {
+    assert.equal(transcript.children.at(-1).children[1].textContent, result.response);
+  }
   assert.equal(prompt.value, "");
 }
 
@@ -239,10 +249,16 @@ globalThis.AudioContext = class {
   }
 };
 const doctorStart = await send("DR. SOLAR");
-assert.equal(doctorStart.schema, "SOL56-DOCTOR/1");
+assert.equal(doctorStart.schema, "SOL56-DOCTOR/2");
 assert.equal(doctorStart.response_id, "DR_INTRO");
 assert.match(transcript.className, /doctor-terminal/);
 assert.equal((await send("ELIZA")).response_id, "DR_ELIZA");
+const cheese = await send("I like cheese");
+assert.equal(cheese.state.topic, "cheese");
+assert.equal(cheese.schema, "SOL56-DOCTOR/2");
+const moreCheese = await send("we like cheese");
+assert.notEqual(cheese.response_id, moreCheese.response_id);
+assert.equal(moreCheese.state.topic, "cheese");
 assert.equal((await send("mute")).state.muted, true);
 assert.equal((await send("unmute")).state.muted, false);
 const beforeFarewell = spoken;
@@ -269,6 +285,16 @@ assert.equal(doctorStart.input_digest_algorithm, "sha256");
 assert.equal(doctorStart.input_digest, doctorStart.input_sha256);
 assert.equal(transcript.className, "transcript");
 assert.deepEqual(await send("hello"), normalHelloReceipt);
+const hip1 = await send("hip");
+const hip2 = await send("hip");
+assert.equal(hip1.schema, "SOL56-CONVERSATION/1");
+assert.equal(hip1.topic, "chant");
+assert.notEqual(hip1.response_id, hip2.response_id);
+assert.deepEqual(hip2.previous_state, hip1.state);
+const quota = await send("Claude Code");
+assert.equal(quota.topic, "claude_code");
+assert.equal(transcript.children.at(-1).children[1].textContent, "Sorry, you're out of usage.");
+assert.match(transcript.children.at(-1).className, /usage-warning/);
 await send("adventure");
 assert.equal((await send("dr solar")).schema, "SOL56-ADVENTURE/1");
 await send("quit");

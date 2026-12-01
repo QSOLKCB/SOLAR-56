@@ -1,3 +1,4 @@
+import { freshDialogue, stepConversation } from "./conversation.js";
 import { isDoctorTrigger, stepDoctor } from "./doctor.js";
 import { createDoctorVoice } from "./formant.js";
 import { mountGameLab } from "./game-ui.js";
@@ -69,6 +70,7 @@ async function boot() {
   let adventureState = null;
   let cameoState = null;
   let doctorState = null;
+  let conversationState = freshDialogue();
   const doctorVoice = createDoctorVoice();
   let receiptRequestId = 0;
   let submissionQueue = Promise.resolve();
@@ -100,6 +102,26 @@ async function boot() {
 
   function infer(rawInput, digest) {
     const result = engine.infer(rawInput);
+    const conversational = stepConversation(conversationState, rawInput, result);
+    if (conversational) {
+      const previousState = conversationState;
+      conversationState = conversational.state;
+      appendMessage("USER", rawInput, "user");
+      appendMessage(conversational.warning ? "SOLAR-56 / WARNING" : "SOLAR-56",
+        conversational.text, conversational.warning ? "usage-warning" : "solar");
+      return {
+        schema: "SOL56-CONVERSATION/1",
+        ...digestFields(digest),
+        normalized_input: result.normalized,
+        previous_state: previousState,
+        state: conversationState,
+        topic: conversational.topic,
+        response_id: conversational.responseId,
+        deterministic: true,
+        timestamp: null
+      };
+    }
+    if (result.normalized === "sol 5 6") conversationState = freshDialogue();
     appendMessage("USER", rawInput, "user");
     appendMessage("SOLAR-56", result.response, "solar");
     return {
@@ -134,6 +156,12 @@ async function boot() {
     };
   }
 
+  function digestFields(digest) {
+    return digest.startsWith("fnv1a32:")
+      ? { input_sha256: null, input_digest_algorithm: "fnv1a32", input_digest: digest.slice(8) }
+      : { input_sha256: digest, input_digest_algorithm: "sha256", input_digest: digest };
+  }
+
   function handleDoctor(rawInput, outcome, digest) {
     const previousState = doctorState;
     doctorState = outcome.state;
@@ -144,12 +172,9 @@ async function boot() {
     const voiceEnabled = !(outcome.control === "exit" ? previousState : doctorState)?.muted;
     if (voiceEnabled) doctorVoice.play(outcome.phonemes);
     else doctorVoice.stop();
-    const digestFields = digest.startsWith("fnv1a32:")
-      ? { input_sha256: null, input_digest_algorithm: "fnv1a32", input_digest: digest.slice(8) }
-      : { input_sha256: digest, input_digest_algorithm: "sha256", input_digest: digest };
     return {
-      schema: "SOL56-DOCTOR/1",
-      ...digestFields,
+      schema: "SOL56-DOCTOR/2",
+      ...digestFields(digest),
       normalized_input: canonicalize(rawInput),
       previous_state: previousState,
       state: doctorState,
