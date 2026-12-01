@@ -60,9 +60,10 @@ const contractions = Object.freeze({
   "couldn t":"could not", couldnt:"could not", "wouldn t":"would not", wouldnt:"would not"
 });
 export function lexNatural(raw) {
-  if (typeof raw !== "string" || raw.length > 4096) return null;
+  if (typeof raw !== "string") return null;
   const canonical = canonicalize(raw);
-  // Public parser is bounded as well as the browser input field.
+  // Semantic limits apply only to canonical input, so replay from a
+  // normalized receipt cannot change the selected grammar or response.
   if (canonical.length > 1024) return null;
   const words = canonical ? canonical.split(" ") : [];
   if (words.length > 64) return null;
@@ -139,9 +140,12 @@ export function analyzeNatural(raw, priorTopic=null) {
   if ((match = /^(?:(?:can|could|would|will) you (?:please )?help(?: me)? with|please help(?: me)? with|help(?: me)? with) (.+)$/.exec(input))) {
     return subjectFrame("request",match[1],priorTopic);
   }
-  if ((match = /^(?:why )?(is|are) (.+?) (not )?(broken|slow|working|fine|annoying|confusing|good|bad)$/.exec(input))) {
-    return subjectFrame("condition_question",match[2],priorTopic,{predicate:match[4],
-      polarity:match[3] ? "negative":"positive"});
+  if ((match = /^(?:why )?(is|are) (not )?(.+?) (not )?(broken|slow|working|fine|annoying|confusing|good|bad)$/.exec(input))) {
+    // Contraction expansion yields "is not it working"; the uncontracted
+    // inversion "is it not working" is the same semantic frame.
+    if (match[2] && match[4]) return null;
+    return subjectFrame("condition_question",match[3],priorTopic,{predicate:match[5],
+      polarity:match[2] || match[4] ? "negative":"positive"});
   }
   if ((match = /^(.+) (is|are) (not )?(broken|slow|working|fine|annoying|confusing|good|bad)$/.exec(input))) {
     return subjectFrame("condition",match[1],priorTopic,{predicate:match[4],

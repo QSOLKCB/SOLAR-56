@@ -14,7 +14,10 @@ ending -> deterministic response ID and next state.
 The grammar recognizes acknowledgements, gratitude, apologies, laughter,
 dismissals, first/second-person preferences, opinion questions, help requests,
 subject questions, condition statements/questions, simple mood statements and
-referential follow-ups. It accepts selected contractions and common spellings.
+referential follow-ups. It accepts selected contractions and common spellings,
+including both negative question orders (is not it working / is it not working).
+The lexical limits apply to canonical characters and tokens, not discarded raw
+padding; the browser's input-field limit remains a separate UI constraint.
 Unknown constructions fall through to the existing topic decks; unknown
 referents in supported pronoun constructions request clarification.
 
@@ -49,7 +52,9 @@ and prior state; no clock, RNG or retained input history.
 ## Verification
 
 node tests/natural.test.mjs checks token boundaries, contraction expansion,
-grammar, negation, unknown references, deterministic replay, composed PCM,
+grammar, negation, unknown references, canonical-equivalent padded input,
+deterministic replay, minimum speech coverage, distinct text/phoneme/PCM variants,
+exact paired composition fixtures,
 mode controls and legacy precedence. The browser-submit suite exercises the
 actual receipt path. The independent stateless verifier remains unchanged.
 Physical audio intelligibility and actual COBOL/Wasm execution are separate
