@@ -7,7 +7,7 @@
 <p align="center"><strong>The Deterministic AI Nobody Asked To Bring Back.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/QSOLKCB/SOLAR-56/releases/tag/v0.6.9">v0.6.9</a>
+  <a href="https://github.com/QSOLKCB/SOLAR-56/releases/tag/v0.8.0">v0.8.0</a>
   ·
   <a href="https://qsolkcb.github.io/SOLAR-56/">Live Demo</a>
   ·
@@ -22,9 +22,9 @@ It has **zero parameters, zero cloud inference calls and zero random response se
 
 ## Status
 
-The latest formal release is **v0.6.9 — RELUCTANTLY ONLINE**.
+The latest formal release is **v0.8.0 — UNLICENSED PSYCHIATRY**.
 
-Current `main` extends that release with the latest diagnostics and Retirement Home expansion and currently contains:
+The stateless reference classifier and existing subsystems contain:
 
 - **53 deterministic rules**;
 - **69 fixed responses**;
@@ -152,6 +152,16 @@ Dr. Sbaitso retorts, original integer PCM formant synthesis and replayable recei
 Voice is local and optional (`mute` / `unmute`); `quit` restores the ordinary terminal.
 See [the subsystem contract](docs/DR_SOLAR.md).
 
+## ARTIFICIAL HOSTILITY — Conversational expansion
+
+The ordinary terminal and DR. SOLAR now route conversational topics and avoid
+recently used replies when a topic pool permits. Australian slang, cheese,
+walruses, rhetorical follow-ups, and recursively discontinuing the discontinuation
+have been added to the list of documented operator problems.
+
+See [the dialogue contract](docs/CONVERSATION.md). The original stateless classifier
+and COBOL parity scope are unchanged.
+
 ## Run locally
 
 Serve the repository over HTTP:
@@ -170,6 +180,7 @@ Run the full local verification suite:
 
     python3 tests/verify.py
     node tests/verify-browser.mjs
+    node tests/dialogue.test.mjs
     node tests/games.test.mjs
     node tests/adventure.test.mjs
 

@@ -11,10 +11,10 @@ const diphthongs = { AY:["AA","IY"], AW:["AA","UW"], EY:["EH","IY"], OW:["AO","U
 const voiced = { M:[250,1100,2100], N:[280,1700,2500], NG:[300,2000,2600],
   L:[400,1400,2600], R:[350,1300,1700], W:[300,800,2200], Y:[300,2200,2900],
   B:[330,1000,2100], D:[350,1750,2600], G:[350,1400,2200],
-  V:[300,1100,2200], Z:[300,2000,3200], DH:[350,1500,2500] };
+  V:[300,1100,2200], Z:[300,2000,3200], DH:[350,1500,2500], JH:[350,1800,2700], ZH:[330,1700,2500] };
 const noise = { F:3300, S:4200, SH:2500, TH:3000, HH:1400, P:3200, T:4100, K:2100, CH:2800 };
-const stops = new Set(["B","D","G","P","T","K","CH"]);
-const fricatives = new Set(["V","Z","DH"]);
+const stops = new Set(["B","D","G","P","T","K","CH","JH"]);
+const fricatives = new Set(["V","Z","DH","JH","ZH"]);
 function triangle(phase) {
   return phase < 16384 ? phase : phase < 49152 ? 32768 - phase : phase - 65536;
 }

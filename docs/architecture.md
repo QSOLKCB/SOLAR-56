@@ -13,7 +13,18 @@ SOLAR-56 is a static, deterministic browser application. It is deliberately not 
 7. The receipt contains the raw-input SHA-256, normalized input, rule ID and response ID.
 8. No timestamp is included because a clock would make otherwise identical receipts differ.
 
-For the same corpus and the same input, the selected rule and response are invariant.
+For the same corpus and the same input, the stateless reference rule and response are invariant.
+
+## Stateful conversational overlay (v0.9 candidate)
+
+After active adventure, Doctor and cameo dispatch, the ordinary terminal uses
+the stateless reference result as an input to the conversational overlay.
+It may select a topic-aware reply based on the explicit prior state, or return
+control to the unchanged stateless route. Ordinary-terminal SOL 5.6 is an
+explicit reset transition. `SOL56-CONVERSATION/1` records this state and the
+base rule as `base_rule_id`, not `rule_id`. See [dialogue contract](CONVERSATION.md)
+and [determinism](determinism.md). The Doctor uses its own state and receipt.
+The COBOL parity scope remains the stateless reference classifier.
 
 ## Trust boundary
 
