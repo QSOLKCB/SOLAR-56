@@ -131,11 +131,11 @@ There is no separate adventure screen.
 
 The system exposes only a breadcrumb:
 
-    DIAGNOSTIC: 3 UNDOCUMENTED SUBSYSTEMS DETECTED.
+    DIAGNOSTIC: 4 UNDOCUMENTED SUBSYSTEMS DETECTED.
 
 and:
 
-    UNLISTED SUBSYSTEMS    3
+    UNLISTED SUBSYSTEMS    4
 
 Curious users can investigate through the normal terminal.
 
@@ -144,6 +144,13 @@ Once activated, **THE LAST TERMINAL** becomes a real stateful parser adventure t
 Adventure receipts use the `SOL56-ADVENTURE/1` schema and record explicit state without clocks or RNG.
 
 See `docs/THE_LAST_TERMINAL.md`.
+
+## DR. SOLAR — Unlicensed Psychiatry
+
+A hidden DOS-blue comedy console has its own deterministic dialogue, ELIZA and
+Dr. Sbaitso retorts, original integer PCM formant synthesis and replayable receipts.
+Voice is local and optional (`mute` / `unmute`); `quit` restores the ordinary terminal.
+See [the subsystem contract](docs/DR_SOLAR.md).
 
 ## Run locally
 
@@ -214,7 +221,7 @@ See `docs/architecture.md` and `docs/determinism.md`.
 
 `cobol/solar56.cob` is the initial COBOL classifier source.
 
-A future milestone may compile the real classifier core to WebAssembly, but only after the build is pinned, reproducible and parity-tested against the reference runtime.
+The candidate [COBOL/Wasm build harness](wasm/README.md) generates the full ordered classifier from the corpus, supports native parity and attempts a real GnuCOBOL-to-C-to-Wasm cross-link with explicitly provisioned tools. Browser execution remains unverified pending the reproducibility and parity gates.
 
 No decorative Wasm binaries.
 

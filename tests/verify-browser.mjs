@@ -78,12 +78,30 @@ async function bootApp(fetchResponse = fetchJson) {
   await ready;
   return elements;
 }
+const { stepDoctor, doctorLines } = await import("../js/doctor.js");
+const { synthesizeSpeech, SAMPLE_RATE } = await import("../js/formant.js");
+assert.equal(SAMPLE_RATE, 16000);
+assert.equal(stepDoctor(null, "hello"), null);
+const doctorIntro = stepDoctor(null, "DR. SÓLAR!");
+assert.equal(doctorIntro.responseId, "DR_INTRO");
+assert.deepEqual(stepDoctor(doctorIntro.state, "How does that make you feel?"),
+  stepDoctor(doctorIntro.state, "HOW DOES THAT MAKE YOU FEEL!"));
+assert.equal(stepDoctor(doctorIntro.state, "How does that make you feel?").responseId, "DR_ELIZA");
+assert.equal(stepDoctor(doctorIntro.state, "parity error").responseId, "DR_SBAITSO");
+for (const line of doctorLines()) {
+  const pcm = synthesizeSpeech(line.phonemes);
+  assert(pcm.length > SAMPLE_RATE / 2 && pcm.length < SAMPLE_RATE * 15);
+  assert(pcm.some(sample => sample !== 0));
+  assert.deepEqual(synthesizeSpeech(line.phonemes), pcm);
+}
+assert.throws(() => synthesizeSpeech("UNKNOWN"), RangeError);
+assert.throws(() => synthesizeSpeech("AA ".repeat(257)), RangeError);
 const elements = await bootApp();
 
 const bootText = elements.get("#transcript").children
   .map((row) => row.children[1].textContent)
   .join("\n");
-assert.match(bootText, /3 UNDOCUMENTED SUBSYSTEMS DETECTED/);
+assert.match(bootText, /4 UNDOCUMENTED SUBSYSTEMS DETECTED/);
 assert.match(bootText, /Don't worry about it\./);
 
 assert.equal(elements.get("#errors").textContent, "ERRORS 1/12");
@@ -208,6 +226,56 @@ const send = async (raw) => {
   await submit();
   return JSON.parse(receipt.textContent);
 };
+// Mock playback at the actual submit boundary, not just the pure dialogue.
+let spoken = 0, stopped = 0;
+globalThis.AudioContext = class {
+  state = "running";
+  destination = {};
+  createBuffer(_channels, length) {
+    return { getChannelData: () => new Float32Array(length) };
+  }
+  createBufferSource() {
+    return { connect() {}, start() { spoken++; }, stop() { stopped++; } };
+  }
+};
+const doctorStart = await send("DR. SOLAR");
+assert.equal(doctorStart.schema, "SOL56-DOCTOR/1");
+assert.equal(doctorStart.response_id, "DR_INTRO");
+assert.match(transcript.className, /doctor-terminal/);
+assert.equal((await send("ELIZA")).response_id, "DR_ELIZA");
+assert.equal((await send("mute")).state.muted, true);
+assert.equal((await send("unmute")).state.muted, false);
+const beforeFarewell = spoken;
+assert.equal((await send("quit")).state, null);
+assert.equal(spoken, beforeFarewell + 1, "enabled farewell must play");
+await send("dr solar");
+await send("mute");
+const beforeMutedFarewell = spoken;
+await send("quit");
+assert.equal(spoken, beforeMutedFarewell, "muted farewell must not play");
+assert(stopped > 0);
+delete globalThis.AudioContext;
+Object.defineProperty(globalThis, "crypto", { value: {}, configurable: true });
+try {
+  const fallback = await send("dr solar");
+  assert.equal(fallback.input_sha256, null);
+  assert.equal(fallback.input_digest_algorithm, "fnv1a32");
+  assert.match(fallback.input_digest, /^[0-9a-f]{8}$/);
+  await send("quit");
+} finally {
+  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+}
+assert.equal(doctorStart.input_digest_algorithm, "sha256");
+assert.equal(doctorStart.input_digest, doctorStart.input_sha256);
+assert.equal(transcript.className, "transcript");
+assert.deepEqual(await send("hello"), normalHelloReceipt);
+await send("adventure");
+assert.equal((await send("dr solar")).schema, "SOL56-ADVENTURE/1");
+await send("quit");
+await send("4o");
+assert.equal((await send("dr solar")).schema, "SOL56-CAMEO/1");
+await send("SOL 5.6");
+
 for (const person of cameoDeck.personalities) {
   let state = null;
   const inputs = [person.id, "line 2", "line 3", "hello", "line 1", "line 6", "line 7"];

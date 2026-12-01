@@ -1,0 +1,23 @@
+# DR. SOLAR — Unlicensed psychiatry
+
+Type `dr solar` or `doctor solar` in the normal terminal. The console becomes DOS-blue.
+This is a fictional comedy persona, not medical advice. Type `mute`, `unmute`, or `quit`
+(`exit` and `SOL 5.6` also exit). The active adventure or cameo keeps ownership until
+its normal exit command. DR. SOLAR keeps ownership until its own exit.
+
+Every dialogue line has an original hand-transcribed phoneme sequence. The 16 kHz mono
+integer PCM synthesizer uses fixed formant oscillators, glottal pulses, fixed envelopes,
+and deterministic LFSR excitation for consonants. It uses no recordings, speech API,
+network request, or random source. Voice intelligibility is intentionally retro and
+approximate. PCM is deterministic; device resampling/playback is not part of the receipt.
+Audio is best effort and only unlocked on a user submission. Text remains authoritative.
+
+`SOL56-DOCTOR/1` receipts record raw input digest, normalized input, prior and next mute
+state, control and response ID. Existing inference, cameo and adventure schemas remain
+unchanged. Repeated inputs with identical state give identical output. No clocks.
+
+The farewell is voiced when the preceding state had voice enabled; a muted exit remains
+silent. Receipts explicitly identify the digest algorithm: `input_digest_algorithm`
+is `sha256` or `fnv1a32`, `input_digest` is the corresponding hexadecimal value,
+and `input_sha256` is null when Web Crypto is unavailable. Other receipt schemas
+are unchanged.

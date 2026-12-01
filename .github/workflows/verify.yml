@@ -17,6 +17,9 @@ jobs:
       - name: Verify deterministic corpus
         run: python3 tests/verify.py
 
+      - name: Verify COBOL generator and evidence boundaries
+        run: python3 tests/build_classifier_test.py
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -24,6 +27,9 @@ jobs:
 
       - name: Verify JavaScript runtime and submission receipts
         run: node tests/verify-browser.mjs
+
+      - name: Verify Wasm stdout comparator
+        run: node tests/wasm-output.test.mjs
 
       - name: Verify deterministic game engines
         run: node tests/games.test.mjs
