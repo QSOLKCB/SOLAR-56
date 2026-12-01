@@ -33,3 +33,8 @@ Callers of the exported `stepDoctor` may supply a legacy v0.8 active state
 `{muted: boolean}`. It is migrated to a fresh topic/recent history preserving
 mute, without mutating the supplied snapshot. This applies to replies and
 controls; an explicit activation still starts a new unmuted session.
+
+Natural-language replies also carry an optional `language` semantic frame and
+compose authored phoneme fragments in the same order as the displayed text.
+See [NATURAL-HOSTILITY-001](NATURAL_HOSTILITY.md). The fixed-line deck remains
+available; mute and mode controls are unchanged.

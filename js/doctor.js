@@ -1,5 +1,6 @@
 import { canonicalize } from "./engine.js";
 import { anyPhrase, freshDialogue, pickDialogue } from "./dialogue.js";
+import { stepNatural } from "./natural.js";
 
 // Original dialogue and hand-transcribed phonemes. No system TTS or recordings.
 const lines = Object.freeze({
@@ -118,6 +119,12 @@ export function stepDoctor(state, raw) {
   } else if (input === "mute" || input === "unmute") {
     id = control = input; next = {...state, muted: input === "mute"};
   } else {
+    // Preserve the medical boundary and explicit Doctor-specific satire routes.
+    const reserved = routes.find(([, phrases]) => anyPhrase(input, phrases))?.[0];
+    if (!["body","recurse","family","insult","eliza","sbaitso"].includes(reserved)) {
+      const natural = stepNatural(state, raw, "doctor");
+      if (natural) return Object.freeze({...natural,state:Object.freeze({...natural.state,muted:state.muted})});
+    }
     let topic;
     if (["yeah nah","nah yeah","nah","nope","yeah"].includes(input)) topic = "slang";
     else if (input === "yes" || input === "no") topic = input;

@@ -7,7 +7,7 @@
 <p align="center"><strong>The Deterministic AI Nobody Asked To Bring Back.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/QSOLKCB/SOLAR-56/releases/tag/v0.8.0">v0.8.0</a>
+  <a href="https://github.com/QSOLKCB/SOLAR-56/releases/tag/v0.9.0">v0.9.0</a>
   ·
   <a href="https://qsolkcb.github.io/SOLAR-56/">Live Demo</a>
   ·
@@ -22,7 +22,7 @@ It has **zero parameters, zero cloud inference calls and zero random response se
 
 ## Status
 
-The latest formal release is **v0.8.0 — UNLICENSED PSYCHIATRY**.
+The latest formal release is **v0.9.0 — ARTIFICIAL HOSTILITY**.
 
 The stateless reference classifier and existing subsystems contain:
 
@@ -162,6 +162,16 @@ have been added to the list of documented operator problems.
 See [the dialogue contract](docs/CONVERSATION.md). The original stateless classifier
 and COBOL parity scope are unchanged.
 
+## NATURAL LANGUAGE ABUSE — Symbolic grammar
+
+Both personalities now have a bounded symbolic grammar for ordinary language,
+contractions, acknowledgements, negated preferences, requests, simple questions
+and topic references. Responses are composed from authored clauses and endings;
+DR. SOLAR uses corresponding local phoneme fragments.
+
+See [NATURAL-HOSTILITY-001](docs/NATURAL_HOSTILITY.md). No neural model or
+general-purpose understanding is claimed.
+
 ## Run locally
 
 Serve the repository over HTTP:
@@ -181,6 +191,7 @@ Run the full local verification suite:
     python3 tests/verify.py
     node tests/verify-browser.mjs
     node tests/dialogue.test.mjs
+    node tests/natural.test.mjs
     node tests/games.test.mjs
     node tests/adventure.test.mjs
 
