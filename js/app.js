@@ -119,6 +119,7 @@ async function boot() {
         topic: conversational.topic,
         base_rule_id: result.ruleId,
         response_id: conversational.responseId,
+        ...(conversational.language ? {language:conversational.language} : {}),
         deterministic: true,
         timestamp: null
       };
@@ -181,6 +182,7 @@ async function boot() {
       state: doctorState,
       control: outcome.control,
       response_id: outcome.responseId,
+      ...(outcome.language ? {language:outcome.language} : {}),
       deterministic: true,
       timestamp: null
     };

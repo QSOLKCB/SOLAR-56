@@ -48,3 +48,10 @@ behavior, and exercise speech coverage and the actual submit handler.
 Unlike `SOL56-RECEIPT/1`, this schema has no `rule_id` field: the conversational
 selector is a state transition, not a legacy rule. Replay uses canonical input,
 corpus and prior state; varying prior state may intentionally vary the reply ID.
+
+## NATURAL-HOSTILITY-001 extension
+
+The optional `language` receipt field identifies a symbolic semantic frame on
+natural-language replies only. Existing state and control fields are unchanged.
+See [Natural Language Abuse](NATURAL_HOSTILITY.md) for grammar, precedence and
+compositional text/phoneme contracts.

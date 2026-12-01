@@ -31,6 +31,9 @@ jobs:
       - name: Verify conversational replay and owner dialogue regressions
         run: node tests/dialogue.test.mjs
 
+      - name: Verify symbolic language grammar and compositional speech
+        run: node tests/natural.test.mjs
+
       - name: Verify Wasm stdout comparator
         run: node tests/wasm-output.test.mjs
 
@@ -57,6 +60,11 @@ jobs:
 
           curl --fail --silent --show-error http://127.0.0.1:8000/js/app.js > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8000/js/engine.js > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/js/natural.js > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/js/dialogue.js > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/js/conversation.js > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/js/doctor.js > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/js/formant.js > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8000/js/games.js > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8000/js/game-ui.js > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:8000/js/adventure.js > /dev/null

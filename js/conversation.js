@@ -1,5 +1,6 @@
 import { canonicalize } from "./engine.js";
 import { anyPhrase, freshDialogue, pickDialogue } from "./dialogue.js";
+import { stepNatural } from "./natural.js";
 
 // Separate from the historical stateless corpus and its COBOL parity boundary.
 const decks = Object.freeze({
@@ -139,9 +140,11 @@ export function stepConversation(state, raw, base) {
   else if (input === "what are you inferring") topic = "inference";
   else if (base.ruleId !== "SOL56-RULE-FALLBACK-FNV1A32" && !["hi","hey"].includes(input)) return null;
   else {
+    const natural = stepNatural(state, raw, "solar");
+    if (natural) return natural;
     topic = Object.keys(exact).find(key => exact[key].includes(input))
       ?? patterns.find(([, phrases]) => anyPhrase(input, phrases))?.[0];
-    if (topic === "challenge" && state.topic && !["fallback","challenge","claude_code"].includes(state.topic)) {
+    if (topic === "challenge" && Object.hasOwn(decks,state.topic) && !["fallback","challenge","claude_code"].includes(state.topic)) {
       topic = state.topic;
     }
     topic ??= "fallback";
