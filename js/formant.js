@@ -25,13 +25,15 @@ export function synthesizeSpeech(phonemes) {
   const samples = [];
   let seed = 0x5a31, previousNoise = 0;
   for (const phone of tokens) {
-    const pair = diphthongs[phone];
-    const a = vowels[phone] || (pair && vowels[pair[0]]) || voiced[phone];
+    const pair = Object.hasOwn(diphthongs, phone) ? diphthongs[phone] : undefined;
+    const vowel = Object.hasOwn(vowels, phone) ? vowels[phone] : undefined;
+    const consonant = Object.hasOwn(voiced, phone) ? voiced[phone] : undefined;
+    const a = vowel || (pair && vowels[pair[0]]) || consonant;
     const b = pair ? vowels[pair[1]] : a;
-    const hz = noise[phone];
+    const hz = Object.hasOwn(noise, phone) ? noise[phone] : undefined;
     const silence = phone === ".";
     if (!a && !hz && !silence) throw new RangeError("Unknown phoneme: " + phone);
-    const length = silence ? 1600 : vowels[phone] || pair ? 1760 : stops.has(phone) ? 800 : 1120;
+    const length = silence ? 1600 : vowel || pair ? 1760 : stops.has(phone) ? 800 : 1120;
     let phases = [0,0,0], glottal = 0, age = 0, noisePhase = 0;
     for (let i = 0; i < length; i++) {
       let value = 0;

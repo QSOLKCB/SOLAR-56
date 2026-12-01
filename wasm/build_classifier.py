@@ -45,7 +45,6 @@ def generate(corpus: dict) -> str:
         "01 right-byte binary-long unsigned.",
         "01 xor-byte binary-long unsigned.",
         "01 bit-weight binary-long unsigned.",
-        "01 bit-index binary-long unsigned.",
     ]
     out += [f"01 {name} binary-long unsigned." for name in indexes.values()]
     out += ["procedure division.", "    accept input-text",
@@ -58,21 +57,26 @@ def generate(corpus: dict) -> str:
                 f"            tallying {name} for all {literal(p)}"]
     out += ["    end-if"]
     for rule in rules:
-        terms = []
+        groups = []
         exact = rule.get("exact", [])
         if exact:
-            terms.append("(" + " or ".join("input-text = " + literal(p) for p in exact) + ")")
-        terms += [f"{indexes[p]} > 0" for p in rule.get("all", [])]
+            groups.append(["input-text = " + literal(p) for p in exact])
+        groups += [[f"{indexes[p]} > 0"] for p in rule.get("all", [])]
         if rule.get("any"):
-            terms.append("(" + " or ".join(f"{indexes[p]} > 0" for p in rule["any"]) + ")")
-        terms += [f"{indexes[p]} = 0" for p in rule.get("none", [])]
-        if not terms:
+            groups.append([f"{indexes[p]} > 0" for p in rule["any"]])
+        groups += [[f"{indexes[p]} = 0"] for p in rule.get("none", [])]
+        if not groups:
             raise ValueError("Unconditional rule would shadow subsequent rules")
-        # Split on spaces to stay below GnuCOBOL's free-format line limit.
-        import textwrap
-        out += textwrap.wrap("    if " + " and ".join(terms), width=100,
-                             subsequent_indent="        ", break_long_words=False,
-                             break_on_hyphens=False)
+        # Only wrap at logical operators, never inside a quoted phrase.
+        out.append("    if")
+        for index, group in enumerate(groups):
+            prefix = "        " if index == 0 else "        and "
+            if len(group) == 1:
+                out.append(prefix + group[0])
+            else:
+                out.append(prefix + "(" + group[0])
+                out.extend("            or " + term for term in group[1:-1])
+                out.append("            or " + group[-1] + ")")
         out += [f"        display {literal(rule['id'])} \"|\"",
                 f"            {literal(rule['response'])}",
                 "        stop run", "    end-if"]

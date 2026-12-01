@@ -28,5 +28,5 @@ for (const test of cases) {
 }
 const probe = cases[0];
 assert.equal(await classify(probe.input), probe.expected);
-assert.throws(() => assert.equal(probe.expected, probe.expected + "-CORRUPTED"));
+await assert.rejects(async () => assert.equal(await classify(probe.input), probe.expected + "-CORRUPTED"), { code: "ERR_ASSERTION" });
 console.log("PASS: " + cases.length + " COBOL/Wasm Node parity cases; negative comparator check");
