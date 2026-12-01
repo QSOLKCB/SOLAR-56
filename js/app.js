@@ -141,11 +141,15 @@ async function boot() {
     appendMessage("DR. SOLAR", outcome.text, "doctor");
     transcript.className = doctorState ? "transcript doctor-terminal" : "transcript";
     promptInput.placeholder = doctorState ? "DR. SOLAR > (MUTE / UNMUTE / QUIT)" : "Ask something regrettable...";
-    if (doctorState && !doctorState.muted) doctorVoice.play(outcome.phonemes);
+    const voiceEnabled = !(outcome.control === "exit" ? previousState : doctorState)?.muted;
+    if (voiceEnabled) doctorVoice.play(outcome.phonemes);
     else doctorVoice.stop();
+    const digestFields = digest.startsWith("fnv1a32:")
+      ? { input_sha256: null, input_digest_algorithm: "fnv1a32", input_digest: digest.slice(8) }
+      : { input_sha256: digest, input_digest_algorithm: "sha256", input_digest: digest };
     return {
       schema: "SOL56-DOCTOR/1",
-      input_sha256: digest,
+      ...digestFields,
       normalized_input: canonicalize(rawInput),
       previous_state: previousState,
       state: doctorState,

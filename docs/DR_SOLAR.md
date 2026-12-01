@@ -15,3 +15,9 @@ Audio is best effort and only unlocked on a user submission. Text remains author
 `SOL56-DOCTOR/1` receipts record raw input digest, normalized input, prior and next mute
 state, control and response ID. Existing inference, cameo and adventure schemas remain
 unchanged. Repeated inputs with identical state give identical output. No clocks.
+
+The farewell is voiced when the preceding state had voice enabled; a muted exit remains
+silent. Receipts explicitly identify the digest algorithm: `input_digest_algorithm`
+is `sha256` or `fnv1a32`, `input_digest` is the corresponding hexadecimal value,
+and `input_sha256` is null when Web Crypto is unavailable. Other receipt schemas
+are unchanged.

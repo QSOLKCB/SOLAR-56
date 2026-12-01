@@ -16,12 +16,12 @@ Generate source and an independent fixture:
 Run native parity with an installed GnuCOBOL 3.2 (specify the exact version reported by
 your installation if different):
 
-    uv run python wasm/build_classifier.py --out /tmp/solar56-build --native
+    uv run python wasm/build_classifier.py --out /tmp/solar56-native --native
 
 Candidate cross-link (requires a locally provisioned Emscripten toolchain and
 **target-built** static GnuCOBOL runtime and dependency archives, not host libraries):
 
-    uv run python wasm/build_classifier.py --out /tmp/solar56-build --wasm \
+    uv run python wasm/build_classifier.py --out /tmp/solar56-wasm --wasm \
       --cobc-version 3.2 --emcc-version 3.1.64 \
       --include /path/to/target/include \
       --archive /path/to/target/lib/libcob.a \
@@ -40,3 +40,13 @@ licence receipts; run native and Wasm parity; repeat clean builds and compare ha
 test browser execution and local-only loading; independently review the artifact and
 runtime redistribution obligations. No browser integration or Wasm-powered claim
 until those gates pass. Do not commit generated binaries prematurely.
+
+Each invocation requires a **nonexistent output directory**. Atomic directory creation
+rejects reused or concurrent output paths (including unsuccessful previous builds);
+use a fresh path for each run. Existing evidence is never overwritten, and new
+evidence is published by rename only after successful parity. Use trusted local
+compiler binaries/scripts, PATH and target libraries; these are explicit operator
+inputs, not sandboxed untrusted programs. Subprocesses use argument vectors and
+`shell=False`; do not shell-quote these arguments. GnuCOBOL's default 3.2 version
+selector accepts dotted patch suffixes; Emscripten's requested version is exact.
+Full version banners are recorded, not a claim of a locked toolchain.

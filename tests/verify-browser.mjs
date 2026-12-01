@@ -226,6 +226,18 @@ const send = async (raw) => {
   await submit();
   return JSON.parse(receipt.textContent);
 };
+// Mock playback at the actual submit boundary, not just the pure dialogue.
+let spoken = 0, stopped = 0;
+globalThis.AudioContext = class {
+  state = "running";
+  destination = {};
+  createBuffer(_channels, length) {
+    return { getChannelData: () => new Float32Array(length) };
+  }
+  createBufferSource() {
+    return { connect() {}, start() { spoken++; }, stop() { stopped++; } };
+  }
+};
 const doctorStart = await send("DR. SOLAR");
 assert.equal(doctorStart.schema, "SOL56-DOCTOR/1");
 assert.equal(doctorStart.response_id, "DR_INTRO");
@@ -233,7 +245,28 @@ assert.match(transcript.className, /doctor-terminal/);
 assert.equal((await send("ELIZA")).response_id, "DR_ELIZA");
 assert.equal((await send("mute")).state.muted, true);
 assert.equal((await send("unmute")).state.muted, false);
+const beforeFarewell = spoken;
 assert.equal((await send("quit")).state, null);
+assert.equal(spoken, beforeFarewell + 1, "enabled farewell must play");
+await send("dr solar");
+await send("mute");
+const beforeMutedFarewell = spoken;
+await send("quit");
+assert.equal(spoken, beforeMutedFarewell, "muted farewell must not play");
+assert(stopped > 0);
+delete globalThis.AudioContext;
+Object.defineProperty(globalThis, "crypto", { value: {}, configurable: true });
+try {
+  const fallback = await send("dr solar");
+  assert.equal(fallback.input_sha256, null);
+  assert.equal(fallback.input_digest_algorithm, "fnv1a32");
+  assert.match(fallback.input_digest, /^[0-9a-f]{8}$/);
+  await send("quit");
+} finally {
+  Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+}
+assert.equal(doctorStart.input_digest_algorithm, "sha256");
+assert.equal(doctorStart.input_digest, doctorStart.input_sha256);
 assert.equal(transcript.className, "transcript");
 assert.deepEqual(await send("hello"), normalHelloReceipt);
 await send("adventure");

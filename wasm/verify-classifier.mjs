@@ -19,7 +19,8 @@ async function classify(input) {
     printErr: (line) => { throw new Error(line); }
   });
   module.callMain([]);
-  return output.join("\n").trim();
+  assert.equal(output.length, 1, "Expected exactly one stdout line");
+  return output[0];
 }
 for (const test of cases) {
   assert.match(test.input, /^[a-z0-9 ]*$/);
